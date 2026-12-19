@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to PortSIP Documentation | docs.portsip.com</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* =========================================================================
+       1:1 Verified Design Tokens extracted directly from https://docs.nats.io/
+       (Docusaurus v3 + Infima CSS + NATS custom variables)
+       ========================================================================= */
+    html, body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif !important;
+      font-size: 16px;
+      line-height: 1.65;
+    }
+
+    .docs-shell {
+      --ifm-font-family-base: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;
+      --ifm-font-family-monospace: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --ifm-color-primary: #3884ff;
+      --ifm-color-primary-dark: #1a6ff7;
+      --ifm-color-primary-light: #5699ff;
+      --ifm-background-color: #ffffff;
+      --ifm-background-surface-color: #ffffff;
+      --ifm-card-background-color: #ffffff;
+      --ifm-navbar-background-color: #ffffff;
+      --ifm-font-color-base: #1c1e21;
+      --ifm-font-color-base-inverse: #ffffff;
+      --ifm-color-content-secondary: #525860;
+      --ifm-color-emphasis-200: #ebedf0;
+      --ifm-color-emphasis-700: #606770;
+      --ifm-color-secondary: #ebedf0;
+      --ifm-color-secondary-dark: #d4d5d8;
+      --ifm-footer-background-color: #303846;
+      --nav-icon-color: #6c757d;
+      --code-bg: #1b1e24;
+      --inline-code-bg: #f6f7f8;
+      --hover-bg: rgba(0, 0, 0, 0.05);
+
+      --tip-bg: #e6f6e6;
+      --tip-border: #009400;
+      --tip-text: #003100;
+      --info-bg: #eef9fd;
+      --info-border: #4cb3d4;
+      --info-text: #193c47;
+      --warn-bg: #fff8e6;
+      --warn-border: #e6a700;
+      --warn-text: #4d3800;
+      --danger-bg: #ffebec;
+      --danger-border: #e13238;
+      --danger-text: #4b1113;
+
+      font-family: var(--ifm-font-family-base) !important;
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.65;
+      letter-spacing: normal;
+      color: var(--ifm-font-color-base);
+      background-color: var(--ifm-background-color);
+    }
+
+    /* Enforce exact docs.nats.io font inheritance across all controls (overrides iframe & Tailwind preflight) */
+    .docs-shell,
+    .docs-shell p,
+    .docs-shell li,
+    .docs-shell a,
+    .docs-shell span,
+    .docs-shell button,
+    .docs-shell input,
+    .docs-shell select,
+    .docs-shell h1,
+    .docs-shell h2,
+    .docs-shell h3,
+    .docs-shell h4,
+    .docs-shell td,
+    .docs-shell th {
+      font-family: var(--ifm-font-family-base) !important;
+    }
+
+    .docs-shell .mono,
+    .docs-shell code,
+    .docs-shell pre,
+    .docs-shell pre code,
+    .docs-shell kbd {
+      font-family: var(--ifm-font-family-monospace) !important;
+    }
+
+    .docs-shell.dark {
+      --ifm-color-primary: #5699ff;
+      --ifm-color-primary-dark: #3884ff;
+      --ifm-color-primary-light: #74aaff;
+      --ifm-background-color: #1a1a1a;
+      --ifm-background-surface-color: #242526;
+      --ifm-card-background-color: #242526;
+      --ifm-navbar-background-color: #242526;
+      --ifm-font-color-base: #e3e3e3;
+      --ifm-font-color-base-inverse: #000000;
+      --ifm-color-content-secondary: #dadde1;
+      --ifm-color-emphasis-200: #444950;
+      --ifm-color-emphasis-700: #dadde1;
+      --ifm-footer-background-color: #1a1a1a;
+      --nav-icon-color: #a0a0a0;
+      --code-bg: #111214;
+      --inline-code-bg: #2c2d30;
+      --hover-bg: rgba(255, 255, 255, 0.06);
+
+      --tip-bg: #003100;
+      --tip-border: #009400;
+      --tip-text: #e6f6e6;
+      --info-bg: #193c47;
+      --info-border: #4cb3d4;
+      --info-text: #eef9fd;
+      --warn-bg: #4d3800;
+      --warn-border: #e6a700;
+      --warn-text: #fff8e6;
+      --danger-bg: #4b1113;
+      --danger-border: #e13238;
+      --danger-text: #ffebec;
+    }
+
+    .mono { font-family: var(--ifm-font-family-monospace); }
+
+    /* Navbar (Exact docs.nats.io: 60px height, box-shadow only, no bottom border) */
+    .nats-navbar {
+      height: 3.75rem;
+      padding: 0.5rem 1rem;
+      background-color: var(--ifm-navbar-background-color);
+      box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.1);
+    }
+    .nats-nav-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 500;
+      font-size: 16px;
+      line-height: 1.65;
+      color: var(--ifm-font-color-base);
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      transition: color 0.15s, transform 0.15s;
+      cursor: pointer;
+    }
+    .nats-nav-link svg {
+      width: 18px;
+      height: 18px;
+      color: var(--nav-icon-color);
+      opacity: 0.8;
+      transition: color 0.15s, opacity 0.15s, transform 0.15s;
+    }
+    .nats-nav-link:hover,
+    .nats-nav-link.active {
+      color: var(--ifm-color-primary);
+    }
+    .nats-nav-link:hover svg,
+    .nats-nav-link.active svg {
+      color: var(--ifm-color-primary);
+      opacity: 1;
+      transform: translateY(-1px);
+    }
+
+    .nats-search-pill {
+      width: 11.5rem;
+      height: 2rem;
+      border-radius: 2rem;
+      background: var(--ifm-color-emphasis-200);
+      color: var(--ifm-color-emphasis-700);
+      font-size: 0.85rem;
+      padding: 0 0.75rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: border-color 0.15s;
+    }
+    .nats-search-pill:hover {
+      border-color: var(--ifm-color-primary);
+    }
+
+    /* Hero Banner (1:1 Exact docs.nats.io heroBanner_qdFl) */
+    .nats-hero {
+      width: 100%;
+      text-align: center;
+      color: #ffffff;
+      padding: 5rem 1.5rem 4rem;
+      background: linear-gradient(135deg, #27aae1 0%, #375c93 50%, #34a574 100%);
+    }
+    @media (max-width: 996px) {
+      .nats-hero { padding: 3rem 1.25rem; }
+    }
+    .nats-hero-logo {
+      width: 100px;
+      height: 100px;
+      margin: 0 auto 1.5rem;
+      filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.12));
+    }
+    .nats-hero-title {
+      font-size: 3rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #ffffff;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+      margin: 0 0 1rem;
+    }
+    @media (max-width: 640px) {
+      .nats-hero-title { font-size: 2.1rem; }
+    }
+    .nats-hero-subtitle {
+      font-size: 1.25rem;
+      font-weight: 300;
+      line-height: 1.6;
+      opacity: 0.95;
+      max-width: 700px;
+      margin: 0 auto 2rem;
+      color: #ffffff;
+    }
+    .nats-hero-buttons {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 2rem;
+    }
+    .nats-btn-primary {
+      background-color: var(--ifm-color-primary);
+      border: 1px solid var(--ifm-color-primary);
+      color: var(--ifm-font-color-base-inverse);
+      font-size: 1.18125rem;
+      font-weight: 600;
+      line-height: 1.5;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 0.50625rem 2.025rem;
+      border-radius: 0.54rem;
+      cursor: pointer;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+    .nats-btn-primary:hover {
+      background-color: var(--ifm-color-primary-dark);
+      border-color: var(--ifm-color-primary-dark);
+    }
+    .nats-btn-secondary {
+      background-color: var(--ifm-color-secondary);
+      border: 1px solid var(--ifm-color-secondary);
+      color: #1c1e21;
+      font-size: 1.18125rem;
+      font-weight: 700;
+      line-height: 1.5;
+      padding: 0.50625rem 2.025rem;
+      border-radius: 0.54rem;
+      cursor: pointer;
+      transition: background-color 0.2s, border-color 0.2s;
+    }
+    .nats-btn-secondary:hover {
+      background-color: var(--ifm-color-secondary-dark);
+      border-color: var(--ifm-color-secondary-dark);
+    }
+
+    /* Main Cards Section (1:1 Exact docs.nats.io features_t9lD & docSectionCard_CFCb) */
+    .nats-features-section {
+      background-color: var(--ifm-background-surface-color);
+      padding: 4rem 1.5rem;
+    }
+    .nats-container {
+      max-width: 1140px;
+      margin: 0 auto;
+    }
+    @media (min-width: 1440px) {
+      .nats-container { max-width: 1320px; }
+    }
+    .nats-section-header {
+      text-align: center;
+      margin-bottom: 3rem;
+    }
+    .nats-section-header h2 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ifm-font-color-base);
+      margin: 0 0 0.5rem;
+    }
+    .nats-section-header p {
+      font-size: 1.2rem;
+      color: var(--ifm-color-emphasis-700);
+      margin: 0;
+    }
+
+    .nats-card-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2rem;
+    }
+    @media (max-width: 996px) {
+      .nats-card-grid { grid-template-columns: 1fr; gap: 1.5rem; }
+    }
+
+    .nats-doc-card {
+      background-color: var(--ifm-card-background-color);
+      border: 1px solid var(--ifm-color-emphasis-200);
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+      padding: 2rem;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+    .nats-doc-card:hover {
+      transform: translateY(-4px);
+      border-color: var(--card-accent);
+      box-shadow: 0 12px 24px color-mix(in srgb, var(--card-accent) 18%, transparent);
+    }
+    .nats-doc-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 14px;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+      color: var(--card-accent);
+      transition: background 0.3s ease, transform 0.3s ease;
+    }
+    .nats-doc-card:hover .nats-doc-icon {
+      background: color-mix(in srgb, var(--card-accent) 22%, transparent);
+      transform: scale(1.05);
+    }
+    .nats-doc-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1.3;
+      color: var(--ifm-font-color-base);
+      margin: 0 0 0.75rem;
+    }
+    .nats-doc-desc {
+      font-size: 1rem;
+      line-height: 1.6;
+      color: var(--ifm-color-emphasis-700);
+      flex: 1;
+      margin: 0 0 1rem;
+    }
+    .nats-doc-arrow {
+      font-size: 1.5rem;
+      font-weight: 700;
+      line-height: 1;
+      color: var(--card-accent);
+      display: inline-block;
+      transition: transform 0.2s ease;
+    }
+    .nats-doc-card:hover .nats-doc-arrow {
+      transform: translateX(4px);
+    }
+
+    /* Inner Doc Page & Sidebar (Standard Docusaurus Infima styling) */
+    .surface-bg { background-color: var(--ifm-background-surface-color); }
+    .page-bg { background-color: var(--ifm-background-color); }
+    .infima-border { border-color: var(--ifm-color-emphasis-200); }
+    .infima-text { color: var(--ifm-font-color-base); }
+    .infima-muted { color: var(--ifm-color-emphasis-700); }
+    .infima-primary { color: var(--ifm-color-primary); }
+
+    .sidebar-item {
+      display: block;
+      width: 100%;
+      text-align: left;
+      padding: 0.375rem 0.75rem;
+      border-radius: 4px;
+      font-size: 16px;
+      font-weight: 500;
+      line-height: 1.25;
+      color: var(--ifm-color-emphasis-700);
+      cursor: pointer;
+      transition: background-color 0.12s, color 0.12s;
+    }
+    .sidebar-item:hover { background-color: var(--hover-bg); color: var(--ifm-font-color-base); }
+    .sidebar-item.active {
+      background-color: var(--hover-bg);
+      color: var(--ifm-color-primary);
+      font-weight: 500;
+    }
+
+    /* Exact docs.nats.io inner article markdown typography */
+    .nats-markdown h1 {
+      font-size: 2.5rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #3884ff;
+      margin: 0 0 1.25rem;
+    }
+    .nats-markdown h2 {
+      font-size: 2rem;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ifm-font-color-base);
+      margin: 2rem 0 0.75rem;
+    }
+    .nats-markdown p,
+    .nats-markdown li {
+      font-size: 16px;
+      font-weight: 400;
+      line-height: 1.65;
+      color: var(--ifm-font-color-base);
+    }
+
+    .admonition {
+      border-left: 4px solid;
+      border-radius: 6px;
+      padding: 0.9rem 1.1rem;
+      font-size: 0.9375rem;
+    }
+    .admonition-info { background: var(--info-bg); border-color: var(--info-border); color: var(--info-text); }
+    .admonition-tip { background: var(--tip-bg); border-color: var(--tip-border); color: var(--tip-text); }
+    .admonition-warn { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn-text); }
+    .admonition-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+
+    .inline-code {
+      background: var(--inline-code-bg);
+      border: 1px solid var(--ifm-color-emphasis-200);
+      border-radius: 4px;
+      padding: 0.1rem 0.35rem;
+      font-family: var(--ifm-font-family-monospace);
+      font-size: 0.875em;
+    }
+
+    .code-block {
+      background: var(--code-bg);
+      color: #f0f4f8;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .method-badge {
+      font-family: var(--ifm-font-family-monospace);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .method-get { background: rgba(52, 165, 116, 0.16); color: #34a574; }
+    .method-post { background: rgba(56, 132, 255, 0.16); color: #3884ff; }
+
+    .nats-footer {
+      background-color: var(--ifm-footer-background-color);
+      color: #ebedf0;
+    }
+    .nats-footer a, .nats-footer button {
+      color: #dadde1;
+    }
+    .nats-footer a:hover, .nats-footer button:hover {
+      color: #5699ff;
+      text-decoration: underline;
+    }
+  </style>
+</head>
+<body class="m-0 p-0">
+  <div id="app" class="docs-shell min-h-screen flex flex-col">
+
+    <!-- Compact URL Verification Bar (Shows 100% preserved GitBook path; dismissible) -->
+    <div id="url-preview-strip" class="border-b infima-border px-4 py-1 flex flex-wrap items-center justify-between gap-2 text-xs" style="background: var(--ifm-background-surface-color);">
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="mono truncate">
+          <span class="infima-muted">https://</span><strong id="domain-label" class="infima-text">docs.portsip.com</strong><span id="url-path" class="infima-primary font-semibold">/</span>
+        </span>
+        <span class="hidden md:inline-block px-2 py-0.5 rounded-full text-[11px]" style="background: rgba(52,165,116,0.12); color: #34a574;">✓ 与原 GitBook URL 一致</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="toggleDomainPreview()" class="px-2 py-0.5 rounded border infima-border infima-muted hover:text-[#3884ff] cursor-pointer text-[11px]">
+          切换域名: <span id="domain-btn-text" class="mono">docs → support</span>
+        </button>
+        <button onclick="document.getElementById('url-preview-strip').style.display='none'" class="infima-muted hover:text-rose-500 cursor-pointer" title="隐藏预览地址栏">✕</button>
+      </div>
+    </div>
+
+    <!-- Top Navbar (1:1 docs.nats.io layout & styling) -->
+    <nav class="nats-navbar sticky top-0 z-30 flex items-center justify-between gap-3">
+      <!-- Left: Logo + Icon Navigation Items -->
+      <div class="flex items-center gap-1 lg:gap-2 min-w-0">
+        <button id="mobile-menu-btn" onclick="toggleMobileSidebar()" class="hidden lg:hidden p-1.5 rounded infima-text cursor-pointer" aria-label="Menu">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+
+        <!-- PortSIP Brand Mark (Matches NATS 4-color geometric navbar logo style) -->
+        <button onclick="navigate('home')" class="flex items-center gap-2 mr-2 shrink-0 cursor-pointer">
+          <svg class="h-8 w-8" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <rect x="0" y="0" width="20" height="20" rx="2" fill="#27AAE1"/>
+            <rect x="20" y="0" width="20" height="20" rx="2" fill="#34A574"/>
+            <rect x="0" y="20" width="20" height="20" rx="2" fill="#375C93"/>
+            <rect x="20" y="20" width="20" height="20" rx="2" fill="#8DC63F"/>
+            <path d="M13 10h9.5a6.5 6.5 0 010 13H17v7h-4V10zm4 9h5.2a2.5 2.5 0 000-5H17v5z" fill="#ffffff"/>
+          </svg>
+          <span class="font-bold text-lg tracking-tight infima-text">PortSIP</span>
+        </button>
+
+        <!-- Desktop Nav Links with Lucide-style stroke icons (exact docs.nats.io pattern) -->
+        <div class="hidden md:flex items-center gap-0.5">
+          <button data-nav="pbx" onclick="navigate('pbx-overview')" class="nats-nav-link">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+            <span>PBX Guide</span>
+          </button>
+          <button data-nav="trunks" onclick="navigate('sip-twilio')" class="nats-nav-link">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M3.6 9h16.8M3.6 15h16.8M12 3a14 14 0 010 18M12 3a14 14 0 000 18"/></svg>
+            <span>SIP Trunks</span>
+          </button>
+          <button data-nav="apps" onclick="navigate('apps-desktop')" class="nats-nav-link">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><rect x="6" y="2.5" width="12" height="19" rx="2"/><path stroke-linecap="round" d="M12 18h.01"/></svg>
+            <span>Apps</span>
+          </button>
+          <button data-nav="dev" onclick="navigate('dev-pubsub')" class="nats-nav-link">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+            <span>Developers</span>
+          </button>
+          <button data-nav="api" onclick="navigate('rest-api')" class="nats-nav-link">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M6 15V5m4 10V5m4 10V5m4 10l-2-10"/></svg>
+            <span>REST API</span>
+          </button>
+          <button data-nav="faq" onclick="navigate('faq-calls')" class="nats-nav-link">
+            <svg fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9a2.5 2.5 0 015 0c0 1.5-2.5 2-2.5 3.5M12 16.5h.01"/></svg>
+            <span>FAQ</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right: Version Dropdown, GitHub, Theme Toggle, Pill Search -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <select id="version-select" onchange="handleVersionChange(this.value)" class="hidden sm:block bg-transparent text-sm font-medium infima-text cursor-pointer focus:outline-none px-1.5 py-1 rounded hover:bg-black/5">
+          <option value="v22" class="text-slate-900">22.x (latest)</option>
+          <option value="v16" class="text-slate-900">16.x (maintenance)</option>
+          <option value="v12" class="text-slate-900">12.x (EOL)</option>
+        </select>
+
+        <a href="#github" onclick="event.preventDefault(); showToast('GitHub: https://github.com/portsip/portsip-kb')" class="hidden lg:inline-flex items-center gap-1 text-sm font-medium infima-text hover:text-[#3884ff] transition">
+          <span>GitHub</span>
+          <svg class="w-3.5 h-3.5 opacity-70" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M18 13v6a2 2 0 01-2 2H5a2 2 0 01-2-2V8a2 2 0 012-2h6M15 3h6v6M10 14L21 3"/></svg>
+        </a>
+
+        <!-- Circular 32x32 Theme Toggle (Exact docs.nats.io) -->
+        <button onclick="toggleTheme()" class="w-8 h-8 rounded-full flex items-center justify-center hover:bg-black/10 transition cursor-pointer infima-text" title="Switch Light / Dark Mode">
+          <svg id="icon-sun" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg id="icon-moon" class="w-5 h-5 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
+        </button>
+
+        <!-- Rounded Pill Search Bar (Exact docs.nats.io) -->
+        <button onclick="openSearch()" class="nats-search-pill">
+          <span class="flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+            <span>Search</span>
+          </span>
+          <span class="hidden sm:inline-flex items-center gap-0.5 mono text-[11px] opacity-80">
+            <kbd class="px-1 rounded border infima-border" style="background: var(--ifm-background-surface-color);">ctrl</kbd>
+            <kbd class="px-1 rounded border infima-border" style="background: var(--ifm-background-surface-color);">K</kbd>
+          </span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 1: 1:1 docs.nats.io HOMEPAGE (Hero + 6-Card Grid)             -->
+    <!-- ================================================================== -->
+    <div id="home-portal-layout" class="flex-1 flex flex-col">
+
+      <!-- Exact docs.nats.io Hero Banner (No version pill badge!) -->
+      <header class="nats-hero">
+        <div class="nats-container">
+          <!-- 100x100 Centered PortSIP Icon (Mirrors NATS 100x100 icon) -->
+          <div class="nats-hero-logo">
+            <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" class="w-full h-full">
+              <rect x="4" y="4" width="46" height="46" fill="#27AAE1"/>
+              <rect x="50" y="4" width="46" height="46" fill="#34A574"/>
+              <rect x="4" y="50" width="46" height="46" fill="#375C93"/>
+              <rect x="50" y="50" width="46" height="46" fill="#8DC63F"/>
+              <!-- Speech/SIP tail accent echoing NATS geometric notch -->
+              <polygon points="48,96 64,96 64,100" fill="#8DC63F"/>
+              <path d="M31 24h24c11.5 0 20 7.6 20 18.5S66.5 61 55 61H42v17H31V24zm11 27h12.2c5.6 0 9.6-3.3 9.6-8.5S59.8 34 54.2 34H42v17z" fill="#ffffff"/>
+            </svg>
+          </div>
+
+          <h1 class="nats-hero-title">Welcome to PortSIP Documentation</h1>
+          <p class="nats-hero-subtitle">
+            Everything you need to deploy, operate, and build with PortSIP — a native, carrier-grade Cloud PBX, SBC, Contact Center, and Open API platform
+          </p>
+
+          <div class="nats-hero-buttons">
+            <button onclick="navigate('pbx-install')" class="nats-btn-primary">Get Started</button>
+            <button onclick="navigate('pbx-overview')" class="nats-btn-secondary">PBX Admin Guide</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Exact docs.nats.io 6-Card Exploration Grid -->
+      <section class="nats-features-section flex-1">
+        <div class="nats-container">
+          <div class="nats-section-header">
+            <h2>Explore the Documentation</h2>
+            <p>Find everything you need to deploy and build with PortSIP</p>
+          </div>
+
+          <div class="nats-card-grid">
+            <!-- Card 1: Getting Started (#27AAE1) -->
+            <button onclick="navigate('pbx-install')" class="nats-doc-card" style="--card-accent: #27AAE1;">
+              <div class="nats-doc-icon">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 00-2.91-.09zM12 15l-3-3a22 22 0 012-3.95A12.88 12.88 0 0122 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 01-4 2z"/><path stroke-linecap="round" stroke-linejoin="round" d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/></svg>
+              </div>
+              <h3 class="nats-doc-title">Getting Started</h3>
+              <p class="nats-doc-desc">
+                New to PortSIP? Install PortSIP PBX v22.x on Linux or AWS, deploy IM &amp; Data Flow services, and launch your first tenant in minutes.
+              </p>
+              <span class="nats-doc-arrow">→</span>
+            </button>
+
+            <!-- Card 2: PBX Administration (#F59E0B) -->
+            <button onclick="navigate('pbx-overview')" class="nats-doc-card" style="--card-accent: #F59E0B;">
+              <div class="nats-doc-icon">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 18h6M10 22h4M12 2a7 7 0 00-4 12.7V17h8v-2.3A7 7 0 0012 2z"/></svg>
+              </div>
+              <h3 class="nats-doc-title">PBX Administration</h3>
+              <p class="nats-doc-desc">
+                Complete 37-chapter guide covering Multi-Tenant PBX, IP phone auto-provisioning, PortSIP SBC for MS Teams, Clusters, and High Availability.
+              </p>
+              <span class="nats-doc-arrow">→</span>
+            </button>
+
+            <!-- Card 3: SIP Trunks & Carriers (#8B5CF6) -->
+            <button onclick="navigate('sip-twilio')" class="nats-doc-card" style="--card-accent: #8B5CF6;">
+              <div class="nats-doc-icon">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M22 10v6M2 10l10-5 10 5-10 5z"/><path stroke-linecap="round" stroke-linejoin="round" d="M6 12v5c0 1.66 2.69 3 6 3s6-1.34 6-3v-5"/></svg>
+              </div>
+              <h3 class="nats-doc-title">SIP Trunks &amp; Apps</h3>
+              <p class="nats-doc-desc">
+                Carrier-tested interconnect &amp; SMS guides for Twilio, Telnyx, Vonage, VoIP.ms and 15+ providers, plus PortSIP ONE Desktop &amp; Mobile manuals.
+              </p>
+              <span class="nats-doc-arrow">→</span>
+            </button>
+
+            <!-- Card 4: Tutorials & Integrations (#34A574) -->
+            <button onclick="navigate('apps-desktop')" class="nats-doc-card" style="--card-accent: #34A574;">
+              <div class="nats-doc-icon">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2 3h6a4 4 0 014 4v14a3 3 0 00-3-3H2zM22 3h-6a4 4 0 00-4 4v14a3 3 0 013-3h7z"/></svg>
+              </div>
+              <h3 class="nats-doc-title">Tutorials &amp; Integrations</h3>
+              <p class="nats-doc-desc">
+                Hands-on playbooks for Backup &amp; Restore, Let's Encrypt TLS, AWS S3 / Azure Blob storage, AI Transcription, CRM &amp; SAML/OIDC SSO.
+              </p>
+              <span class="nats-doc-arrow">→</span>
+            </button>
+
+            <!-- Card 5: REST API & Developers (#375C93) -->
+            <button onclick="navigate('rest-api')" class="nats-doc-card" style="--card-accent: #375C93;">
+              <div class="nats-doc-icon">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 19h16M6 15V5m4 10V5m4 10V5m4 10l-2-10"/></svg>
+              </div>
+              <h3 class="nats-doc-title">REST API &amp; Developers</h3>
+              <p class="nats-doc-desc">
+                Interactive OpenAPI 3.1 REST API reference (v22.2–v22.9.2), VoIP Calling SDKs, WSI Pub/Sub real-time WebSockets, and Webhook events.
+              </p>
+              <span class="nats-doc-arrow">→</span>
+            </button>
+
+            <!-- Card 6: FAQ & Community (#EC4899) -->
+            <button onclick="navigate('faq-calls')" class="nats-doc-card" style="--card-accent: #EC4899;">
+              <div class="nats-doc-icon">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+              </div>
+              <h3 class="nats-doc-title">FAQ &amp; Community</h3>
+              <p class="nats-doc-desc">
+                Troubleshoot call audio, SIP ALG, licensing, and provisioning issues, browse v16.x/v12.x archives, or contribute on GitHub.
+              </p>
+              <span class="nats-doc-arrow">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 2: 3-COLUMN DOCUSAURUS DOC LAYOUT                             -->
+    <!-- ================================================================== -->
+    <div id="standard-layout" class="hidden max-w-[1440px] w-full mx-auto flex-1 flex relative page-bg">
+      <aside class="hidden lg:block w-72 shrink-0 border-r infima-border surface-bg sticky top-[3.75rem] h-[calc(100vh-3.75rem)] overflow-y-auto p-3.5">
+        <div id="sidebar-content" class="space-y-4"></div>
+      </aside>
+
+      <div id="mobile-drawer" class="fixed inset-0 z-40 hidden lg:hidden">
+        <div onclick="toggleMobileSidebar()" class="absolute inset-0 bg-black/50"></div>
+        <aside class="relative w-72 max-w-[82vw] h-full surface-bg border-r infima-border p-4 overflow-y-auto">
+          <div class="flex items-center justify-between pb-3 mb-3 border-b infima-border">
+            <span class="font-bold text-sm infima-text">Documentation</span>
+            <button onclick="toggleMobileSidebar()" class="infima-muted p-1 cursor-pointer">✕</button>
+          </div>
+          <div id="mobile-sidebar-content" class="space-y-4"></div>
+        </aside>
+      </div>
+
+      <main class="flex-1 min-w-0 px-5 sm:px-8 lg:px-12 py-8 max-w-4xl">
+        <article id="article-content" class="nats-markdown"></article>
+      </main>
+
+      <aside class="hidden xl:block w-60 shrink-0 sticky top-[3.75rem] h-[calc(100vh-3.75rem)] overflow-y-auto py-8 pr-6 pl-4">
+        <div class="border-l infima-border pl-4">
+          <div class="text-xs font-semibold uppercase tracking-wider infima-muted mb-3">On this page</div>
+          <ul id="toc-list" class="space-y-2 text-[13px]"></ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- ================================================================== -->
+    <!-- VIEW 3: SCALAR OPENAPI 3.1 3-COLUMN WORKSPACE                      -->
+    <!-- ================================================================== -->
+    <div id="api-layout" class="hidden flex-1 max-w-[1440px] w-full mx-auto flex flex-col surface-bg">
+      <div class="border-b infima-border px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <button onclick="navigate('home')" class="text-sm infima-primary hover:underline cursor-pointer">← Docs Home</button>
+          <span class="infima-muted">|</span>
+          <span class="font-bold text-sm infima-text">PortSIP PBX REST API Reference</span>
+          <span class="text-xs mono px-2 py-0.5 rounded font-semibold" style="background: rgba(52,165,116,0.14); color: #34a574;">OpenAPI 3.1.0</span>
+          <span class="text-xs infima-muted">416 Endpoints · @scalar/docusaurus</span>
+        </div>
+        <div class="flex items-center gap-2.5">
+          <label class="text-xs infima-muted flex items-center gap-1.5">
+            Version:
+            <select id="api-version-select" onchange="switchApiVersion(this.value)" class="surface-bg border infima-border rounded-md px-2 py-1 text-xs mono font-semibold infima-text cursor-pointer">
+              <option value="version-22.9.2">v22.9.2 (Latest)</option>
+              <option value="version-22.9">v22.9</option>
+              <option value="version-22.8">v22.8</option>
+              <option value="version-22.6">v22.6</option>
+              <option value="version-22.5">v22.5</option>
+              <option value="version-22.3">v22.3</option>
+              <option value="version-22.2">v22.2</option>
+            </select>
+          </label>
+          <button onclick="showToast('正在下载 /openapi/' + currentApiVersion + '.json')" class="px-2.5 py-1 rounded-md border infima-border hover:border-[#3884ff] text-xs font-medium infima-text cursor-pointer">
+            ↓ Download JSON
+          </button>
+        </div>
+      </div>
+
+      <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 min-h-[640px]">
+        <div class="lg:col-span-3 border-r infima-border p-4 space-y-4 overflow-y-auto">
+          <input id="api-filter" oninput="renderApiWorkspace(this.value)" type="text" placeholder="Filter endpoints..." class="w-full surface-bg border infima-border rounded-md px-2.5 py-1.5 text-xs infima-text focus:outline-none focus:border-[#3884ff]" />
+          <div id="api-sidebar-list" class="space-y-3 text-xs"></div>
+        </div>
+        <div id="api-detail-col" class="lg:col-span-5 p-6 border-r infima-border overflow-y-auto space-y-5"></div>
+        <div id="api-playground-col" class="lg:col-span-4 p-5 overflow-y-auto space-y-4"></div>
+      </div>
+    </div>
+
+    <!-- Docusaurus Dark Footer (Exact docs.nats.io footer style) -->
+    <footer class="nats-footer mt-auto">
+      <div class="nats-container px-6 py-10 grid grid-cols-2 md:grid-cols-4 gap-8 text-sm">
+        <div>
+          <div class="font-bold text-white mb-3">Documentation</div>
+          <ul class="space-y-2 text-[13px]">
+            <li><button onclick="navigate('pbx-install')" class="cursor-pointer">Getting Started</button></li>
+            <li><button onclick="navigate('pbx-overview')" class="cursor-pointer">PBX Administration Guide</button></li>
+            <li><button onclick="navigate('sip-twilio')" class="cursor-pointer">Configuring SIP Trunks</button></li>
+            <li><button onclick="navigate('apps-desktop')" class="cursor-pointer">PortSIP ONE Apps</button></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-white mb-3">Developers</div>
+          <ul class="space-y-2 text-[13px]">
+            <li><button onclick="navigate('rest-api')" class="cursor-pointer">REST API Reference (v22.9.2)</button></li>
+            <li><button onclick="navigate('dev-pubsub')" class="cursor-pointer">WSI: Pub/Sub WebSockets</button></li>
+            <li><button onclick="navigate('dev-pubsub')" class="cursor-pointer">Webhook Events</button></li>
+            <li><button onclick="navigate('dev-pubsub')" class="cursor-pointer">VoIP Calling SDKs</button></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-white mb-3">Support &amp; Versions</div>
+          <ul class="space-y-2 text-[13px]">
+            <li><button onclick="navigate('faq-calls')" class="cursor-pointer">FAQ &amp; Troubleshooting</button></li>
+            <li><button onclick="navigate('v16-overview')" class="cursor-pointer">PBX v16.x (Maintenance)</button></li>
+            <li><button onclick="navigate('v12-eol')" class="cursor-pointer">PBX v12.x (EOL)</button></li>
+          </ul>
+        </div>
+        <div>
+          <div class="font-bold text-white mb-3">Community</div>
+          <ul class="space-y-2 text-[13px]">
+            <li><a href="#repo" onclick="event.preventDefault(); showToast('https://github.com/portsip/portsip-kb')">GitHub (portsip/portsip-kb)</a></li>
+            <li><a href="#portsip" onclick="event.preventDefault(); showToast('https://www.portsip.com')">PortSIP.com</a></li>
+            <li><a href="#license" onclick="event.preventDefault(); showToast('保留原链接: /license-agreement/portsip-software-end-user-license-agreement')">License Agreement</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="border-t border-white/10 py-4 text-center text-xs text-slate-400">
+        Copyright © 2026 PortSIP Solutions, Inc. Built with Docusaurus.
+      </div>
+    </footer>
+
+    <!-- Ctrl+K Search Modal -->
+    <div id="search-modal" class="fixed inset-0 z-50 hidden flex items-start justify-center pt-16 sm:pt-24 px-4">
+      <div onclick="closeSearch()" class="absolute inset-0 bg-black/60"></div>
+      <div class="relative w-full max-w-xl surface-bg border infima-border rounded-xl shadow-2xl overflow-hidden">
+        <div class="flex items-center gap-3 px-4 py-3 border-b infima-border">
+          <svg class="w-4 h-4 infima-primary shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path stroke-linecap="round" d="M21 21l-4.35-4.35"/></svg>
+          <input id="search-input" oninput="renderSearchResults(this.value)" type="text" placeholder="Search PortSIP documentation..." class="flex-1 bg-transparent text-sm infima-text focus:outline-none" />
+          <kbd class="text-[11px] mono px-1.5 py-0.5 rounded border infima-border infima-muted">ESC</kbd>
+        </div>
+        <div id="search-results" class="max-h-80 overflow-y-auto p-2 space-y-1"></div>
+        <div class="px-4 py-2 border-t infima-border flex items-center justify-between text-[11px] infima-muted">
+          <span>↑↓ Navigate · ↵ Open · ESC Close</span>
+          <span>Local Index / Algolia DocSearch</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-[#1c1e21] text-white text-xs px-3.5 py-2.5 rounded-lg shadow-lg border border-white/10 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-[#27c940]"></span>
+      <span id="toast-msg"></span>
+    </div>
+  </div>
+
+  <script>
+    const SIDEBARS = {
+      pbx: [
+        {
+          title: 'PortSIP Communications Solution',
+          items: [
+            { id: 'home', label: '← Back to Home' },
+            { id: 'pbx-overview', label: 'Overview' },
+            { id: 'pbx-install', label: '1. Installation of PortSIP PBX v22.x' },
+            { id: 'pbx-overview', label: '3. Tenant Management' },
+            { id: 'pbx-overview', label: '4. Phone Device Management' },
+            { id: 'pbx-overview', label: '9. Configuring PortSIP SBC' },
+            { id: 'pbx-overview', label: '10. SBC for Microsoft Teams' },
+            { id: 'pbx-overview', label: '16. Call Queue & Contact Center' },
+            { id: 'pbx-overview', label: '33. CRM Integrations' },
+            { id: 'pbx-overview', label: '34. AI Transcription' },
+          ]
+        },
+        {
+          title: 'Scale & Operations',
+          items: [
+            { id: 'pbx-install', label: 'PBX Cluster (v22.x)' },
+            { id: 'pbx-install', label: 'High Availability (v22.x)' },
+            { id: 'pbx-install', label: 'Tutorials' },
+          ]
+        }
+      ],
+      trunks: [
+        {
+          title: 'Configuring SIP Trunks',
+          items: [
+            { id: 'home', label: '← Back to Home' },
+            { id: 'sip-twilio', label: 'Twilio SIP Trunk' },
+            { id: 'sip-twilio', label: 'Telnyx SIP Trunk' },
+            { id: 'sip-twilio', label: 'VoIP.ms SIP Trunk' },
+            { id: 'sip-twilio', label: 'Vonage SIP Trunk' },
+            { id: 'sip-twilio', label: 'Bandwidth SIP Trunk' },
+            { id: 'sip-twilio', label: 'Sinch SIP Trunk' },
+          ]
+        }
+      ],
+      apps: [
+        {
+          title: 'Apps Guides & Tutorials',
+          items: [
+            { id: 'home', label: '← Back to Home' },
+            { id: 'apps-desktop', label: 'PortSIP ONE Desktop App' },
+            { id: 'apps-desktop', label: 'PortSIP ONE Mobile App' },
+            { id: 'apps-desktop', label: 'PortSIP ONE for Microsoft Teams' },
+            { id: 'apps-desktop', label: 'PortSIP Softphone' },
+          ]
+        }
+      ],
+      dev: [
+        {
+          title: 'Developing with PortSIP',
+          items: [
+            { id: 'home', label: '← Back to Home' },
+            { id: 'dev-pubsub', label: 'Getting Started' },
+            { id: 'dev-pubsub', label: 'Calling APIs (SDK)' },
+            { id: 'rest-api', label: 'REST APIs (OpenAPI 3.1) ↗' },
+            { id: 'dev-pubsub', label: 'WSI: Pub/Sub' },
+            { id: 'dev-pubsub', label: 'Webhook Events' },
+          ]
+        }
+      ],
+      faq: [
+        {
+          title: 'FAQ & Troubleshooting',
+          items: [
+            { id: 'home', label: '← Back to Home' },
+            { id: 'faq-calls', label: 'Troubleshooting Call Issues' },
+            { id: 'faq-calls', label: 'Phone Auto-Provisioning Issues' },
+            { id: 'faq-calls', label: 'Hardware Specifications' },
+            { id: 'faq-calls', label: 'SIP Status Code of Response' },
+            { id: 'faq-calls', label: 'What is SIP ALG?' },
+          ]
+        }
+      ],
+      v16: [
+        {
+          title: 'v16.x (Maintenance Mode)',
+          items: [
+            { id: 'home', label: '← Back to Home' },
+            { id: 'v16-overview', label: 'Overview' },
+            { id: 'v16-overview', label: 'PBX Cluster (v16.x)' },
+            { id: 'v16-overview', label: 'High Availability (v16.x)' },
+          ]
+        }
+      ],
+      v12: [
+        {
+          title: 'PBX v12.x (EOL)',
+          items: [
+            { id: 'home', label: '← Back to Home' },
+            { id: 'v12-eol', label: 'PortSIP PBX v12.x is EOL' },
+          ]
+        }
+      ]
+    };
+
+    const CODE_TABS = {
+      ubuntu: {
+        title: 'install-portsip-pbx-ubuntu.sh',
+        code: `# Download and run the PortSIP PBX v22.x installation script\ncurl -fsSL https://www.portsip.com/downloads/pbx-v22-install.sh -o pbx-install.sh\nchmod +x pbx-install.sh\nsudo ./pbx-install.sh -p /var/lib/portsip -a 203.0.113.10 -i v22.9.2`
+      },
+      debian: {
+        title: 'install-portsip-pbx-debian.sh',
+        code: `# Debian 12 / 13 quick deployment\nsudo apt update && sudo apt install -y curl docker.io\ncurl -fsSL https://www.portsip.com/downloads/pbx-v22-install.sh | sudo bash -s -- -i v22.9.2`
+      },
+      docker: {
+        title: 'docker-compose.yml',
+        code: `services:\n  portsip-pbx:\n    image: portsip/pbx:22.9.2\n    network_mode: host\n    restart: unless-stopped`
+      }
+    };
+
+    const PAGES = {
+      'pbx-overview': {
+        nav: 'pbx', sidebar: 'pbx',
+        path: '/portsip-communications-solution/portsip-pbx-administration-guide/overview',
+        toc: [
+          { id: 'pbx-h1', label: 'Overview' },
+          { id: 'pbx-features', label: 'Key Features' },
+          { id: 'pbx-install-quick', label: 'Quick Installation' },
+        ],
+        html: `
+          ${renderBreadcrumbs(['PBX Guide', 'Administration Guide', 'Overview'])}
+          <h1 id="pbx-h1">Overview</h1>
+          <div class="admonition admonition-info mb-5">
+            <div class="font-bold mb-1">NOTE</div>
+            <div><strong>Our product is not built on Asterisk or FreeSWITCH.</strong> PortSIP PBX is a native software-based VoIP PBX platform engineered for multi-tenant scale.</div>
+          </div>
+          <p class="mb-5">
+            PortSIP PBX supports both on-premises and cloud deployment models. It delivers SIP PBX services, integrated Session Border Controller, Contact Center, and PortSIP ONE client apps out of the box.
+          </p>
+          <h2 id="pbx-features">Key Features</h2>
+          <ul class="list-disc pl-6 space-y-1.5 mb-6">
+            <li>True multi-tenant architecture with dealer hierarchy &amp; full white-label rebranding</li>
+            <li>Horizontally scalable clusters for Media, Queue, Meeting, IM, Data Flow, and IVR servers</li>
+            <li>Integrated SBC with Microsoft Teams Direct Routing &amp; WebRTC support</li>
+            <li>Open REST APIs, Webhook Events, and WSI Pub/Sub WebSocket notifications</li>
+          </ul>
+          <h2 id="pbx-install-quick">Quick Installation</h2>
+          <div class="border infima-border rounded-lg overflow-hidden mb-5">
+            <div class="flex border-b infima-border text-sm font-medium surface-bg">
+              <button onclick="switchCodeTab('ubuntu')" data-ctab="ubuntu" class="ctab px-4 py-2 border-b-2 border-[#3884ff] infima-primary font-semibold cursor-pointer">Ubuntu 24.04</button>
+              <button onclick="switchCodeTab('debian')" data-ctab="debian" class="ctab px-4 py-2 border-b-2 border-transparent infima-muted cursor-pointer">Debian 12/13</button>
+              <button onclick="switchCodeTab('docker')" data-ctab="docker" class="ctab px-4 py-2 border-b-2 border-transparent infima-muted cursor-pointer">Docker Compose</button>
+            </div>
+            <div class="code-block rounded-none">
+              <div class="flex items-center justify-between px-4 py-2 bg-black/30 border-b border-white/10 text-xs text-slate-400">
+                <span id="code-tab-title" class="mono">install-portsip-pbx-ubuntu.sh</span>
+                <button onclick="copyActiveSnippet()" class="px-2 py-0.5 rounded bg-white/10 hover:bg-white/20 text-slate-200 cursor-pointer">Copy</button>
+              </div>
+              <pre id="code-tab-body" class="p-4 text-[13px] mono overflow-x-auto leading-relaxed"><code>${escapeHtml(CODE_TABS.ubuntu.code)}</code></pre>
+            </div>
+          </div>
+          ${renderDocFooter('portsip-communications-solution/portsip-pbx-administration-guide/overview.md', { id: 'home', label: 'Home' }, { id: 'pbx-install', label: '1. Installation of PBX v22.x' })}
+        `
+      },
+      'pbx-install': {
+        nav: 'pbx', sidebar: 'pbx',
+        path: '/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-portsip-pbx',
+        toc: [{ id: 'inst-prereq', label: 'Prerequisites' }, { id: 'inst-steps', label: 'Installation Steps' }],
+        html: `
+          ${renderBreadcrumbs(['PBX Guide', '1. Installation', 'v22.x', 'Install PortSIP PBX'])}
+          <h1>Install PortSIP PBX v22.x</h1>
+          <div class="admonition admonition-danger mb-5">
+            <div class="font-bold mb-1">DANGER</div>
+            <div>Ensure ports <code class="inline-code">80</code>, <code class="inline-code">443</code>, <code class="inline-code">5060</code>, and <code class="inline-code">8887</code> are not occupied by conflicting services before installation.</div>
+          </div>
+          <h2 id="inst-prereq">Prerequisites</h2>
+          <ul class="list-disc pl-6 space-y-1.5 mb-6">
+            <li>Ubuntu 22.04 / 24.04 LTS or Debian 12 / 13 (64-bit)</li>
+            <li>Minimum 4 vCPU, 8 GB RAM, 100 GB SSD</li>
+            <li>Static public IP address with DNS A record configured</li>
+          </ul>
+          <h2 id="inst-steps">Installation Steps</h2>
+          <div class="code-block mb-6">
+            <pre class="p-4 text-[13px] mono overflow-x-auto"><code>curl -fsSL https://www.portsip.com/downloads/install-pbx.sh | sudo bash\nsudo docker ps --format "table {{.Names}}\t{{.Status}}"</code></pre>
+          </div>
+          ${renderDocFooter('portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.3/install-portsip-pbx.md', { id: 'pbx-overview', label: 'Overview' }, { id: 'sip-twilio', label: 'Twilio SIP Trunk' })}
+        `
+      },
+      'sip-twilio': {
+        nav: 'trunks', sidebar: 'trunks',
+        path: '/portsip-communications-solution/configuring-sip-trunks/twilio-sip-trunk',
+        toc: [{ id: 'tw-overview', label: 'Twilio SIP Trunk' }, { id: 'tw-params', label: 'Key Trunk Parameters' }],
+        html: `
+          ${renderBreadcrumbs(['SIP Trunks', 'Twilio SIP Trunk'])}
+          <h1 id="tw-overview">Twilio SIP Trunk</h1>
+          <p class="mb-5">Configure Twilio Elastic SIP Trunking (IP Authentication or Register-Based) and native two-way SMS with PortSIP PBX v22.x.</p>
+          <div class="admonition admonition-tip mb-6">
+            <div class="font-bold mb-1">TIP</div>
+            <div>TLS + SRTP transport on port <code class="inline-code">5061</code> is recommended for production interconnects with Twilio.</div>
+          </div>
+          <h2 id="tw-params">Key Trunk Parameters</h2>
+          <div class="overflow-x-auto border infima-border rounded-lg mb-6">
+            <table class="w-full text-left text-sm">
+              <thead class="border-b infima-border" style="background: var(--hover-bg);">
+                <tr><th class="px-4 py-2.5">Parameter</th><th class="px-4 py-2.5">Recommended Value</th><th class="px-4 py-2.5">Notes</th></tr>
+              </thead>
+              <tbody class="divide-y infima-border">
+                <tr><td class="px-4 py-2.5 mono">Hostname</td><td class="px-4 py-2.5 mono">example.pstn.twilio.com</td><td class="px-4 py-2.5">Twilio Termination SIP URI</td></tr>
+                <tr><td class="px-4 py-2.5 mono">Transport</td><td class="px-4 py-2.5">TLS / UDP</td><td class="px-4 py-2.5">TLS + SRTP recommended</td></tr>
+                <tr><td class="px-4 py-2.5 mono">DID Format</td><td class="px-4 py-2.5 mono">+14155550100</td><td class="px-4 py-2.5">E.164 required</td></tr>
+              </tbody>
+            </table>
+          </div>
+          ${renderDocFooter('portsip-communications-solution/configuring-sip-trunks/twilio-sip-trunk/README.md', { id: 'pbx-install', label: 'Install PBX' }, { id: 'apps-desktop', label: 'PortSIP ONE Desktop' })}
+        `
+      },
+      'apps-desktop': {
+        nav: 'apps', sidebar: 'apps',
+        path: '/apps-guides/portsip-one-app/portsip-one-desktop-app',
+        toc: [{ id: 'app-intro', label: 'PortSIP ONE Desktop App' }],
+        html: `
+          ${renderBreadcrumbs(['Apps Guides', 'PortSIP ONE Desktop App'])}
+          <h1 id="app-intro">PortSIP ONE Desktop App</h1>
+          <p class="mb-5">Unified desktop communications app for Windows and macOS supporting HD voice/video calls, instant messaging, SMS/WhatsApp, visual voicemail, video meetings, and SSO.</p>
+          ${renderDocFooter('apps-guides/portsip-one-app/portsip-one-desktop-app.md', { id: 'sip-twilio', label: 'Twilio SIP Trunk' }, { id: 'dev-pubsub', label: 'WSI: Pub/Sub' })}
+        `
+      },
+      'dev-pubsub': {
+        nav: 'dev', sidebar: 'dev',
+        path: '/development-portsip/going-real-time-with-portsip-pbx-pub-sub',
+        toc: [{ id: 'wsi-intro', label: 'WSI: Pub/Sub' }],
+        html: `
+          ${renderBreadcrumbs(['Developers', 'WSI: Pub/Sub'])}
+          <h1 id="wsi-intro">WSI: Pub/Sub (Real-Time Events)</h1>
+          <p class="mb-5">Subscribe to real-time call, queue wallboard, and presence events over WebSockets without polling REST endpoints.</p>
+          <div class="code-block mb-6">
+            <pre class="p-4 text-[13px] mono overflow-x-auto leading-relaxed"><code>const ws = new WebSocket("wss://pbx.example.com:8887/wsi?token=YOUR_TOKEN");\nws.onopen = () => ws.send(JSON.stringify({ action: "subscribe", topics: ["call.events"] }));</code></pre>
+          </div>
+          ${renderDocFooter('development-portsip/going-real-time-with-portsip-pbx-pub-sub.md', { id: 'apps-desktop', label: 'PortSIP ONE Desktop' }, { id: 'rest-api', label: 'REST API v22.9.2' })}
+        `
+      },
+      'faq-calls': {
+        nav: 'faq', sidebar: 'faq',
+        path: '/portsip-communications-solution/faq/troubleshooting-call-issues',
+        toc: [{ id: 'faq-audio', label: 'Troubleshooting Call Issues' }],
+        html: `
+          ${renderBreadcrumbs(['FAQ', 'Troubleshooting Call Issues'])}
+          <h1 id="faq-audio">Troubleshooting Call Issues</h1>
+          <div class="space-y-3 mb-6">
+            <details open class="border infima-border rounded-lg p-4 surface-bg">
+              <summary class="font-semibold cursor-pointer">1. Why do calls drop after 30–32 seconds?</summary>
+              <p class="mt-2 text-sm infima-muted">Verify <strong>SIP ALG is disabled</strong> on edge routers and confirm external NAT IP mapping so SIP <code class="inline-code">ACK</code> reaches the PBX.</p>
+            </details>
+            <details class="border infima-border rounded-lg p-4 surface-bg">
+              <summary class="font-semibold cursor-pointer">2. How to resolve one-way or no audio?</summary>
+              <p class="mt-2 text-sm infima-muted">Ensure UDP RTP ports <code class="inline-code">45000–65000</code> are forwarded to PortSIP Media Server / SBC.</p>
+            </details>
+          </div>
+          ${renderDocFooter('portsip-communications-solution/faq/troubleshooting-call-issues.md', { id: 'rest-api', label: 'REST APIs' }, null)}
+        `
+      },
+      'v16-overview': {
+        nav: 'pbx', sidebar: 'v16',
+        path: '/v16.x-maintenance-mode/overview',
+        toc: [{ id: 'v16-h1', label: 'v16.x Overview' }],
+        html: `
+          <div class="admonition admonition-warn mb-6">
+            <div class="font-bold mb-1">Maintenance Mode Version (v16.x)</div>
+            <div>You are viewing documentation for <strong>PortSIP PBX v16.x</strong>. <button onclick="handleVersionChange('v22')" class="underline font-semibold cursor-pointer">Switch to 22.x (latest)</button>.</div>
+          </div>
+          <h1 id="v16-h1">PortSIP PBX v16.x Overview</h1>
+          <p>PortSIP PBX v16.x receives maintenance updates only. All new capabilities are delivered in v22.x.</p>
+          ${renderDocFooter('v16.x-maintenance-mode/overview.md', { id: 'home', label: 'Home' }, { id: 'pbx-overview', label: 'v22.x Overview' })}
+        `
+      },
+      'v12-eol': {
+        nav: 'pbx', sidebar: 'v12',
+        path: '/pbx_v12/portsip-pbx-high-availability',
+        toc: [{ id: 'v12-h1', label: 'PortSIP PBX v12.x is EOL' }],
+        html: `
+          <div class="admonition admonition-danger mb-6">
+            <div class="font-bold mb-1">End of Life (v12.x Archive)</div>
+            <div><strong>PortSIP PBX v12.x has reached End of Life.</strong> Preserved at original URLs for historical reference.</div>
+          </div>
+          <h1 id="v12-h1">PortSIP PBX v12.x is EOL</h1>
+          <p>Please plan migration to PortSIP PBX v22.x.</p>
+          ${renderDocFooter('pbx_v12/portsip-pbx-high-availability.md', { id: 'home', label: 'Home' }, { id: 'pbx-overview', label: 'v22.x Overview' })}
+        `
+      }
+    };
+
+    const API_ENDPOINTS = [
+      {
+        id: 'login', tag: 'Authentication', method: 'POST', path: '/api/login',
+        summary: 'Account Login (Obtain Bearer Token)',
+        desc: 'Authenticates an administrator or extension user and returns a Bearer access_token and refresh_token.',
+        params: [
+          { name: 'username', type: 'string', req: true, desc: 'Account username or extension' },
+          { name: 'password', type: 'string', req: true, desc: 'Account password' },
+          { name: 'domain', type: 'string', req: false, desc: 'Tenant domain' },
+        ],
+        body: `{\n  "username": "admin",\n  "password": "••••••••",\n  "domain": "pbx.portsip.com"\n}`,
+        response: `{\n  "access_token": "NGMZZGRMZMQTNJG4YS0ZMJY3LWI1MTUTNWZJYTDIZDA4ODAY",\n  "expires_in": 3600,\n  "refresh_token": "NTU4Y2UXODATYJYZZC01OGI3LTKZMTATZGQ5ZGM1ODCZMDDM",\n  "token_type": "Bearer"\n}`
+      },
+      {
+        id: 'cdrs', tag: 'CDR & Recordings', method: 'GET', path: '/api/cdrs',
+        summary: 'List Call Detail Records (OData Filter)',
+        desc: 'Retrieves paginated CDRs supporting OData filter, orderby, top, skip, and count query options.',
+        params: [
+          { name: 'filter', type: 'string (query)', req: false, desc: "e.g. caller eq '101'" },
+          { name: 'top', type: 'integer (query)', req: false, desc: 'Max records to return' },
+        ],
+        body: null,
+        response: `{\n  "count": 2,\n  "items": [\n    {\n      "id": "NzAwNTUxOTA5NzczMTQ4MTYw",\n      "caller": "101",\n      "callee": "+14155550199",\n      "duration_sec": 184,\n      "status": "ANSWERED"\n    }\n  ]\n}`
+      },
+      {
+        id: 'users-create', tag: 'Extension', method: 'POST', path: '/api/users',
+        summary: 'Create Extension User',
+        desc: 'Creates a new SIP extension user within the active tenant.',
+        params: [
+          { name: 'extension_number', type: 'string', req: true, desc: 'Unique extension number' },
+          { name: 'first_name', type: 'string', req: true, desc: 'Display first name' },
+        ],
+        body: `{\n  "extension_number": "105",\n  "first_name": "Alice",\n  "email": "alice@portsip.com"\n}`,
+        response: `{\n  "id": "NzAxMjM0NTY3ODkwMTIzNDU2",\n  "extension_number": "105",\n  "status": "ACTIVE"\n}`
+      }
+    ];
+
+    const SEARCH_INDEX = [
+      { id: 'home', section: 'Home', title: 'Welcome to PortSIP Documentation', path: '/' },
+      { id: 'pbx-overview', section: 'PBX Guide', title: 'PortSIP PBX Administration Guide — Overview', path: '/portsip-communications-solution/portsip-pbx-administration-guide/overview' },
+      { id: 'pbx-install', section: 'PBX Guide', title: '1. Installation of PortSIP PBX v22.x', path: '/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-portsip-pbx' },
+      { id: 'sip-twilio', section: 'SIP Trunks', title: 'Twilio SIP Trunk & SMS Integration', path: '/portsip-communications-solution/configuring-sip-trunks/twilio-sip-trunk' },
+      { id: 'apps-desktop', section: 'Apps', title: 'PortSIP ONE Desktop App', path: '/apps-guides/portsip-one-app/portsip-one-desktop-app' },
+      { id: 'dev-pubsub', section: 'Developers', title: 'WSI: Pub/Sub Real-Time WebSocket Events', path: '/development-portsip/going-real-time-with-portsip-pbx-pub-sub' },
+      { id: 'rest-api', section: 'REST API v22.9.2', title: 'POST /api/login — Bearer Token Authentication', path: '/development-portsip/rest-apis/version-22.9.2' },
+      { id: 'faq-calls', section: 'FAQ', title: 'Troubleshooting Call Issues & SIP Status Codes', path: '/portsip-communications-solution/faq/troubleshooting-call-issues' },
+      { id: 'v16-overview', section: 'v16.x', title: 'PortSIP PBX v16.x (Maintenance Mode)', path: '/v16.x-maintenance-mode/overview' },
+    ];
+
+    let currentApiVersion = 'version-22.9.2';
+    let currentEndpointId = 'login';
+    let currentSdkLang = 'curl';
+    let isProdDomain = false;
+
+    function renderBreadcrumbs(parts) {
+      return `<div class="flex items-center flex-wrap gap-1.5 text-sm infima-muted mb-4">
+        <button onclick="navigate('home')" class="hover:underline cursor-pointer">🏠</button>
+        ${parts.map((p, i) => `<span>›</span><span class="${i === parts.length - 1 ? 'infima-primary font-medium' : ''}">${p}</span>`).join('')}
+      </div>`;
+    }
+
+    function renderDocFooter(gitFile, prev, next) {
+      return `
+        <div class="mt-12 pt-5 border-t infima-border flex flex-wrap items-center justify-between gap-2 text-sm infima-muted">
+          <a href="#edit" onclick="event.preventDefault(); showToast('编辑链接: github.com/portsip/portsip-kb/edit/main/docs/${gitFile}')" class="infima-primary hover:underline">Edit this page</a>
+          <span>portsip/portsip-kb</span>
+        </div>
+        <div class="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
+          ${prev ? `<button onclick="navigate('${prev.id}')" class="border infima-border rounded-lg p-4 text-left hover:border-[#3884ff] transition cursor-pointer surface-bg"><div class="text-xs infima-muted">Previous</div><div class="text-sm font-bold infima-primary mt-0.5">« ${prev.label}</div></button>` : '<div></div>'}
+          ${next ? `<button onclick="navigate('${next.id}')" class="border infima-border rounded-lg p-4 text-right hover:border-[#3884ff] transition cursor-pointer surface-bg"><div class="text-xs infima-muted">Next</div><div class="text-sm font-bold infima-primary mt-0.5">${next.label} »</div></button>` : ''}
+        </div>
+      `;
+    }
+
+    function navigate(pageId) {
+      closeMobileSidebar();
+      const homeEl = document.getElementById('home-portal-layout');
+      const stdEl = document.getElementById('standard-layout');
+      const apiEl = document.getElementById('api-layout');
+      const menuBtn = document.getElementById('mobile-menu-btn');
+
+      homeEl.classList.add('hidden');
+      stdEl.classList.add('hidden');
+      apiEl.classList.add('hidden');
+
+      if (pageId === 'home') {
+        homeEl.classList.remove('hidden');
+        menuBtn.classList.add('hidden');
+        document.getElementById('url-path').textContent = '/';
+        document.getElementById('version-select').value = 'v22';
+        updateNavHighlight('');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      if (pageId === 'rest-api') {
+        apiEl.classList.remove('hidden');
+        menuBtn.classList.add('hidden');
+        document.getElementById('api-version-select').value = currentApiVersion;
+        document.getElementById('url-path').textContent = `/development-portsip/rest-apis/${currentApiVersion}`;
+        updateNavHighlight('api');
+        renderApiWorkspace();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+
+      stdEl.classList.remove('hidden');
+      menuBtn.classList.remove('hidden');
+      const page = PAGES[pageId] || PAGES['pbx-overview'];
+      document.getElementById('url-path').textContent = page.path;
+      updateNavHighlight(page.nav);
+
+      const verSel = document.getElementById('version-select');
+      verSel.value = pageId === 'v16-overview' ? 'v16' : (pageId === 'v12-eol' ? 'v12' : 'v22');
+
+      const sbHtml = (SIDEBARS[page.sidebar] || SIDEBARS.pbx).map(group => `
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider infima-muted px-2.5 mb-1.5">${group.title}</div>
+          <ul class="space-y-0.5">
+            ${group.items.map(item => `
+              <li>
+                <button onclick="navigate('${item.id}')" class="sidebar-item ${item.id === pageId ? 'active' : ''}">${item.label}</button>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+      `).join('');
+      document.getElementById('sidebar-content').innerHTML = sbHtml;
+      document.getElementById('mobile-sidebar-content').innerHTML = sbHtml;
+      document.getElementById('article-content').innerHTML = page.html;
+      document.getElementById('toc-list').innerHTML = page.toc.map((t, idx) => `
+        <li><a href="#${t.id}" onclick="event.preventDefault(); document.getElementById('${t.id}')?.scrollIntoView({behavior:'smooth'});" class="block hover:underline ${idx === 0 ? 'infima-primary font-medium' : 'infima-muted'}">${t.label}</a></li>
+      `).join('');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateNavHighlight(activeKey) {
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        el.classList.toggle('active', el.getAttribute('data-nav') === activeKey);
+      });
+    }
+
+    function handleVersionChange(val) {
+      if (val === 'v16') navigate('v16-overview');
+      else if (val === 'v12') navigate('v12-eol');
+      else navigate('home');
+    }
+
+    function switchApiVersion(ver) {
+      currentApiVersion = ver;
+      document.getElementById('url-path').textContent = `/development-portsip/rest-apis/${ver}`;
+      showToast(`已切换 OpenAPI 3.1 版本: ${ver}`);
+      renderApiWorkspace();
+    }
+
+    function renderApiWorkspace(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const filtered = API_ENDPOINTS.filter(e => !q || e.path.toLowerCase().includes(q) || e.summary.toLowerCase().includes(q) || e.tag.toLowerCase().includes(q));
+      const groups = {};
+      filtered.forEach(ep => { (groups[ep.tag] ||= []).push(ep); });
+
+      document.getElementById('api-sidebar-list').innerHTML = Object.entries(groups).map(([tag, eps]) => `
+        <div>
+          <div class="font-bold uppercase tracking-wider infima-muted text-[11px] mb-1.5 px-1">${tag}</div>
+          <div class="space-y-1">
+            ${eps.map(ep => `
+              <button onclick="selectEndpoint('${ep.id}')" class="w-full text-left px-2 py-1.5 rounded-md flex items-center gap-2 cursor-pointer ${ep.id === currentEndpointId ? 'infima-primary font-semibold' : 'infima-text'}" style="${ep.id === currentEndpointId ? 'background: rgba(56,132,255,0.12);' : ''}">
+                <span class="method-badge method-${ep.method.toLowerCase()} shrink-0">${ep.method}</span>
+                <span class="truncate mono text-[12px]">${ep.path}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      const ep = API_ENDPOINTS.find(e => e.id === currentEndpointId) || API_ENDPOINTS[0];
+      document.getElementById('api-detail-col').innerHTML = `
+        <div>
+          <div class="flex items-center gap-2 mb-2">
+            <span class="method-badge method-${ep.method.toLowerCase()}">${ep.method}</span>
+            <code class="mono text-sm font-semibold infima-text">${ep.path}</code>
+          </div>
+          <h2 class="text-xl font-bold infima-text mb-2">${ep.summary}</h2>
+          <p class="text-sm infima-muted">${ep.desc}</p>
+        </div>
+        <div>
+          <div class="text-xs font-bold uppercase tracking-wider infima-muted mb-2">Parameters</div>
+          <div class="border infima-border rounded-lg divide-y infima-border">
+            ${ep.params.map(p => `
+              <div class="p-3 text-xs">
+                <div class="flex items-center gap-2">
+                  <span class="mono font-semibold infima-text">${p.name}</span>
+                  <span class="mono text-[11px] infima-muted">${p.type}</span>
+                  ${p.req ? '<span class="text-[10px] px-1.5 rounded bg-rose-500/15 text-rose-500 font-semibold">required</span>' : ''}
+                </div>
+                <div class="infima-muted mt-1">${p.desc}</div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      const snippet = currentSdkLang === 'curl'
+        ? `curl -X ${ep.method} "https://pbx.example.com:8887${ep.path}" \\\n  -H "Authorization: Bearer YOUR_TOKEN"${ep.body ? ` \\\n  -d '${ep.body.replace(/\n\s*/g, ' ')}'` : ''}`
+        : `import requests\nres = requests.${ep.method.toLowerCase()}("https://pbx.example.com:8887${ep.path}", headers={"Authorization": "Bearer YOUR_TOKEN"})\nprint(res.json())`;
+
+      document.getElementById('api-playground-col').innerHTML = `
+        <div class="code-block">
+          <div class="flex items-center justify-between px-3 py-2 bg-black/30 border-b border-white/10 text-xs">
+            <div class="flex gap-1">
+              ${['curl', 'python'].map(l => `<button onclick="currentSdkLang='${l}'; renderApiWorkspace()" class="px-2 py-0.5 rounded capitalize cursor-pointer ${currentSdkLang === l ? 'bg-[#3884ff] text-white font-semibold' : 'text-slate-400'}">${l}</button>`).join('')}
+            </div>
+            <button onclick="copyText(${JSON.stringify(snippet).replace(/"/g, '&quot;')})" class="text-slate-300 px-2 py-0.5 rounded bg-white/10 cursor-pointer">Copy</button>
+          </div>
+          <pre class="p-3.5 text-xs mono overflow-x-auto leading-relaxed"><code>${escapeHtml(snippet)}</code></pre>
+          <div class="px-3.5 py-2 bg-black/30 border-t border-white/10 flex items-center justify-between">
+            <span class="text-[11px] text-slate-400 mono">${currentApiVersion}</span>
+            <button onclick="showToast('模拟请求 200 OK (22ms)')" class="px-3 py-1 rounded bg-[#34a574] hover:bg-[#2a8a60] text-white text-xs font-semibold cursor-pointer">▶ Test Request</button>
+          </div>
+        </div>
+        <div class="code-block">
+          <div class="px-3.5 py-2 bg-black/30 border-b border-white/10 text-xs text-[#27c940] font-semibold">200 OK · Sample Response</div>
+          <pre class="p-3.5 text-xs mono overflow-x-auto text-emerald-200"><code>${escapeHtml(ep.response)}</code></pre>
+        </div>
+      `;
+    }
+
+    function selectEndpoint(id) {
+      currentEndpointId = id;
+      renderApiWorkspace(document.getElementById('api-filter')?.value || '');
+    }
+
+    function switchCodeTab(key) {
+      const tab = CODE_TABS[key];
+      document.getElementById('code-tab-title').textContent = tab.title;
+      document.getElementById('code-tab-body').innerHTML = `<code>${escapeHtml(tab.code)}</code>`;
+      document.querySelectorAll('.ctab').forEach(btn => {
+        const active = btn.getAttribute('data-ctab') === key;
+        btn.classList.toggle('border-[#3884ff]', active);
+        btn.classList.toggle('infima-primary', active);
+        btn.classList.toggle('font-semibold', active);
+        btn.classList.toggle('border-transparent', !active);
+        btn.classList.toggle('infima-muted', !active);
+      });
+    }
+
+    function copyActiveSnippet() { copyText(document.getElementById('code-tab-body')?.innerText || ''); }
+    function copyText(text) {
+      if (navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+      showToast('已复制到剪贴板');
+    }
+
+    function toggleTheme() {
+      const dark = document.getElementById('app').classList.toggle('dark');
+      document.getElementById('icon-sun').classList.toggle('hidden', dark);
+      document.getElementById('icon-moon').classList.toggle('hidden', !dark);
+    }
+
+    function toggleDomainPreview() {
+      isProdDomain = !isProdDomain;
+      document.getElementById('domain-label').textContent = isProdDomain ? 'support.portsip.com' : 'docs.portsip.com';
+      document.getElementById('domain-btn-text').textContent = isProdDomain ? 'support (prod)' : 'docs → support';
+      showToast(isProdDomain ? '切换为正式域名 support.portsip.com' : '切换为验收域名 docs.portsip.com');
+    }
+
+    function toggleMobileSidebar() { document.getElementById('mobile-drawer').classList.toggle('hidden'); }
+    function closeMobileSidebar() { document.getElementById('mobile-drawer').classList.add('hidden'); }
+
+    function openSearch() {
+      document.getElementById('search-modal').classList.remove('hidden');
+      const input = document.getElementById('search-input');
+      input.value = '';
+      renderSearchResults('');
+      setTimeout(() => input.focus(), 30);
+    }
+    function closeSearch() { document.getElementById('search-modal').classList.add('hidden'); }
+    function renderSearchResults(query) {
+      const q = query.trim().toLowerCase();
+      const hits = SEARCH_INDEX.filter(i => !q || i.title.toLowerCase().includes(q) || i.section.toLowerCase().includes(q) || i.path.toLowerCase().includes(q));
+      document.getElementById('search-results').innerHTML = hits.map(h => `
+        <button onclick="closeSearch(); navigate('${h.id}')" class="w-full text-left px-3 py-2.5 rounded-lg hover:bg-[#3884ff]/10 flex items-center justify-between gap-3 cursor-pointer">
+          <div class="min-w-0">
+            <div class="text-sm font-semibold infima-text truncate">${h.title}</div>
+            <div class="text-xs mono infima-muted truncate mt-0.5">${h.path}</div>
+          </div>
+          <span class="text-[11px] px-2 py-0.5 rounded border infima-border infima-muted shrink-0">${h.section}</span>
+        </button>
+      `).join('') || '<div class="p-6 text-center text-sm infima-muted">No documentation matches found.</div>';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    document.addEventListener('keydown', e => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openSearch(); }
+      else if (e.key === 'Escape') { closeSearch(); }
+    });
+
+    navigate('home');
+  </script>
+</body>
+</html>

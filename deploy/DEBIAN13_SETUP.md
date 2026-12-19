@@ -1,0 +1,120 @@
+# Debian 13 (Trixie) + Nginx Setup Runbook for `portsip-kb` (Phase 2.3)
+
+This runbook configures a privilege-separated Debian 13 server for `docs.portsip.com` (staging) and `support.portsip.com` (production) with GitHub Actions SSH auto-deployment, transactional activation, and verified rollback.
+
+## 1. Install Required Packages
+
+```bash
+sudo apt update
+sudo apt install -y nginx rsync git curl ca-certificates python3 certbot python3-certbot-nginx
+```
+
+## 2. Create Privilege-Separated Accounts & Directories
+
+- `docs-deploy`: SSH upload account. Can write **ONLY** to `/var/www/portsip-kb/incoming/` and invoke **ONLY** `sync-portsip-kb activate <id>`. Cannot touch live `releases/`, `current`, `previous`, or Nginx configs.
+- `docs-builder`: Optional unprivileged account for manual server-side `sync-portsip-kb deploy` builds (never runs `npm` as `root`).
+
+```bash
+sudo adduser --disabled-password --gecos "PortSIP Docs Uploader" docs-deploy
+sudo adduser --disabled-password --gecos "PortSIP Docs Builder" docs-builder
+
+# Root owns base & live releases; uploader owns ONLY incoming/; builder owns repo/ & builder-staging/
+sudo mkdir -p /var/www/portsip-kb/{incoming,builder-staging,releases,repo} /etc/portsip-kb
+sudo chown root:www-data /var/www/portsip-kb /var/www/portsip-kb/releases
+sudo chmod 755 /var/www/portsip-kb /var/www/portsip-kb/releases
+
+sudo chown docs-deploy:docs-deploy /var/www/portsip-kb/incoming
+sudo chmod 750 /var/www/portsip-kb/incoming
+
+sudo chown docs-builder:docs-builder /var/www/portsip-kb/repo /var/www/portsip-kb/builder-staging
+sudo chmod 750 /var/www/portsip-kb/repo /var/www/portsip-kb/builder-staging
+
+# Optional (only if using manual server-side `sync-portsip-kb deploy`):
+# Verify unprivileged docs-builder can run Node 22+ and npm cleanly on its PATH:
+# sudo -u docs-builder bash -lc 'node -v && npm -v && git --version'
+```
+
+## 3. Configure SSH Deploy Key & Pinned Host Key
+
+1. Generate an Ed25519 deploy key pair (no passphrase) on a trusted admin workstation:
+   ```bash
+   ssh-keygen -t ed25519 -C "github-actions-portsip-kb" -f portsip_kb_deploy -N ""
+   ```
+2. Install `portsip_kb_deploy.pub` into `/home/docs-deploy/.ssh/authorized_keys` (`chmod 700` on `.ssh`, `chmod 600` on `authorized_keys`, owned by `docs-deploy:docs-deploy`).
+3. Export the server's **verified SSH host public key** on Debian 13 (used to pin `DEPLOY_HOST_KEY` instead of runtime `ssh-keyscan`):
+   ```bash
+   # Use the exact hostname/IP. For a non-default port, use [<DEPLOY_HOST>]:<DEPLOY_PORT>.
+   echo "<DEPLOY_HOST> $(cat /etc/ssh/ssh_host_ed25519_key.pub)"
+   ```
+4. Add to **GitHub → Settings → Environments (`production`) → Secrets & Variables**:
+   - Secrets: `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER` (`docs-deploy`), `DEPLOY_SSH_KEY` (private key), `DEPLOY_HOST_KEY` (pinned host key line from step 3).
+   - Variable: `SITE_URL` (`https://docs.portsip.com` during staging; update to `https://support.portsip.com` during Phase 5 cutover).
+
+## 4. Install Root-Owned Script, Server Config & Restricted Sudoers
+
+```bash
+sudo install -o root -g root -m 755 deploy/sync-portsip-kb.sh /usr/local/bin/sync-portsip-kb
+sudo install -o root -g root -m 600 deploy/deploy.env.example /etc/portsip-kb/deploy.env
+# Edit /etc/portsip-kb/deploy.env to confirm HEALTHCHECK_HOST (docs.portsip.com during staging)
+
+# Grant docs-deploy ONLY `activate` (never `deploy`, `rollback`, or shell access to root)
+echo 'docs-deploy ALL=(root) NOPASSWD: /usr/local/bin/sync-portsip-kb activate *' | sudo tee /etc/sudoers.d/portsip-kb-deploy
+sudo chmod 440 /etc/sudoers.d/portsip-kb-deploy
+sudo visudo -c
+```
+
+## 5. Install Nginx Map Loader, Headers Snippet & Staging Site (`docs.portsip.com`)
+
+Debian 13's default `/etc/nginx/nginx.conf` loads `/etc/nginx/conf.d/*.conf` (NOT `*.map`). Install `portsip-kb-map.conf` so `map_hash_bucket_size 128;` and `portsip-kb-redirects.map` are loaded once in `http {}`:
+
+```bash
+sudo install -o root -g root -m 644 deploy/portsip-kb-map.conf /etc/nginx/conf.d/portsip-kb-map.conf
+sudo install -o root -g root -m 644 deploy/redirects.map /etc/nginx/conf.d/portsip-kb-redirects.map
+sudo install -o root -g root -m 644 deploy/portsip-staging-headers.conf /etc/nginx/snippets/portsip-staging-headers.conf
+
+sudo certbot certonly --nginx -d docs.portsip.com
+sudo install -o root -g root -m 644 deploy/nginx-staging.conf /etc/nginx/sites-available/portsip-kb.conf
+sudo ln -sfn /etc/nginx/sites-available/portsip-kb.conf /etc/nginx/sites-enabled/portsip-kb.conf
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+> **Note**: If `/etc/nginx/nginx.conf` already defines `map_hash_bucket_size`, raise it to `128` there and remove the duplicate directive from `/etc/nginx/conf.d/portsip-kb-map.conf`.
+
+## 6. Validate the release path and run the staging drill
+
+Scan Markdown, screenshots, links and JSON samples for secrets and personal data before making the repository public. Set up the GitHub environment before the first push to `main`, which starts deployment. For private repositories, give the builder read access if using manual builds.
+
+Run `bash tests/test-sync-portsip-kb.sh` in a trusted Linux checkout. Require T1–T36 to pass, including native symlink and FIFO cases T18c and T18d. Windows skips those two checks. Both Actions workflows run the suite. Manual builds must also pass `node scripts/verify-phase2.mjs` before packaging.
+
+The first deployment accepts a regular seed map or no map. Keep the release history scoped to one site URL. Prepare a separate same-domain production baseline for cutover. Changing only `HEALTHCHECK_HOST` leaves incompatible staging releases.
+
+1. Establish healthy release A via GitHub Actions or `sudo /usr/local/bin/sync-portsip-kb deploy https://docs.portsip.com`. Expect current A and no previous release.
+2. Auto-deploy B through GitHub Actions. Expect current B, previous A and the map from B. Confirm that a hashed asset unique to A still loads and that concurrent switches serialize on the shared lock.
+3. Run `sudo /usr/local/bin/sync-portsip-kb rollback` once. Expect current A, previous B and the map from A. Check the pilot pages again.
+4. At each step record the commit, workflow run when applicable, status, map target and release probe. Confirm that `X-PortSIP-Release` matches the JSON `releaseId` and `siteUrl` equals `https://docs.portsip.com`.
+
+```bash
+sudo /usr/local/bin/sync-portsip-kb status
+sudo readlink -f /etc/nginx/conf.d/portsip-kb-redirects.map
+sudo -u docs-deploy test ! -w /var/www/portsip-kb/releases
+sudo -u docs-deploy test ! -w /etc/nginx/conf.d
+curl -isS https://docs.portsip.com/release-meta.json
+curl -I https://docs.portsip.com/
+curl -I https://docs.portsip.com/apps-guides/portsip-one-desktop-app
+curl -I 'https://docs.portsip.com/search/?q=Twilio'
+curl -I https://docs.portsip.com/development-portsip/rest-apis/version-22.9.2/models
+curl -I https://docs.portsip.com/development-portsip/rest-apis/version-22.1
+curl -I https://docs.portsip.com/development-portsip/rest-apis/version-22.10
+curl -I https://docs.portsip.com/__nonexistent_404__
+```
+
+Run the full §6.1 pilot on Debian 13 and Nginx. The homepage, six documents and five deep links must serve HTTP 200 and open the intended content. Include direct loads, refresh and schema expansion. A retired v22.1 URL must return one 301 to the API overview, which must serve 200. The future v22.10 URL must avoid that redirect. An unknown path must return 404. Check `X-Robots-Tag: noindex, nofollow` across staging pages, assets and error responses.
+
+## 7. Recover after an interrupted command
+
+Inspect `sudo /usr/local/bin/sync-portsip-kb status`. After addressing reported faults, run `sudo /usr/local/bin/sync-portsip-kb recover`. Check status and the release probe again. An interrupted command may have committed already.
+
+- An `in_progress` transaction restores the verified prior snapshot. Only a new candidate loses its uncommitted marker. The previous release retains its original marker through a failed rollback and can be retried.
+- A `committed` transaction keeps the selected release. Recovery checks its pointers and health before completing cleanup.
+- If journal fields, site URLs, markers or map targets disagree, preserve the journal and backup. Investigate the inconsistency before retrying. Avoid manually deleting markers or resetting links.
+- `recover` only reconciles state. A separate `rollback` intentionally changes versions. If `rollback` itself restores an unfinished switch, it stops after the recovery.

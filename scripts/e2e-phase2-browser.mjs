@@ -1,0 +1,680 @@
+#!/usr/bin/env node
+/**
+ * Phase 2.2 Hardened Headless Chromium CDP E2E Verification Suite
+ *
+ * Improvements over Phase 2.1:
+ *   - Never calls process.exit(1) inside try (uses process.exitCode = 1 so finally ALWAYS
+ *     closes Chrome and deletes temporary user-data-dir).
+ *   - Auto-detects Chrome on Windows & Linux (/usr/bin/google-chrome, chromium).
+ *   - Adds complete assertions for:
+ *       * Browser Back (`step5Back`): hash + targetFound + inViewportNearTop + scrollY > 0
+ *       * SMS/MMS continuous switch: hash + targetFound + inViewportNearTop + zero failed HTTP reqs
+ *       * Scalar root pages (`v22.9.2`, `v22.9`, `v22.2`): SSR/live documentTitle includes version,
+ *         zero failed HTTP reqs, JSON download link/button + live JSON spec content check,
+ *         and expanding a real schema model (`id-2`) under Models on v22.9.2.
+ */
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+
+const BASE_URL = process.env.E2E_BASE_URL || 'http://localhost:3088';
+const CDP_PORT = Number(process.env.E2E_CDP_PORT || 9231);
+const SCREENSHOT_DIR = process.env.E2E_SCREENSHOT_DIR || '';
+
+function resolveChromePath() {
+  if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) {
+    return process.env.CHROME_PATH;
+  }
+  const candidates = [
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
+    'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ];
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  throw new Error('Could not locate Chrome/Chromium binary. Set CHROME_PATH env var.');
+}
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+class CdpClient {
+  constructor(wsUrl) {
+    this.wsUrl = wsUrl;
+    this.id = 0;
+    this.pending = new Map();
+    this.listeners = new Map();
+  }
+  async connect() {
+    this.ws = new WebSocket(this.wsUrl);
+    await new Promise((resolve, reject) => {
+      this.ws.addEventListener('open', resolve, { once: true });
+      this.ws.addEventListener('error', reject, { once: true });
+    });
+    this.ws.addEventListener('message', (evt) => {
+      const msg = JSON.parse(evt.data);
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(msg.error.message || JSON.stringify(msg.error)));
+        else resolve(msg.result);
+      } else if (msg.method && this.listeners.has(msg.method)) {
+        for (const fn of this.listeners.get(msg.method)) fn(msg.params);
+      }
+    });
+  }
+  on(method, fn) {
+    if (!this.listeners.has(method)) this.listeners.set(method, []);
+    this.listeners.get(method).push(fn);
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async evalJson(expression) {
+    const res = await this.send('Runtime.evaluate', {
+      expression: `(async () => { ${expression} })()`,
+      awaitPromise: true,
+      returnByValue: true,
+    });
+    if (res.exceptionDetails) {
+      throw new Error(`JS exception: ${JSON.stringify(res.exceptionDetails)}`);
+    }
+    return res.result?.value;
+  }
+  async close() {
+    try {
+      this.ws?.close();
+    } catch {}
+  }
+}
+
+async function waitForCdp(port, timeoutMs = 15000) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(`http://127.0.0.1:${port}/json/list`);
+      if (res.ok) {
+        const list = await res.json();
+        const page = list.find((t) => t.type === 'page' && t.webSocketDebuggerUrl);
+        if (page) return page.webSocketDebuggerUrl;
+      }
+    } catch {}
+    await sleep(250);
+  }
+  throw new Error(`Timed out waiting for Chrome CDP on port ${port}`);
+}
+
+async function waitForCondition(cdp, jsCondition, timeoutMs = 20000, intervalMs = 250) {
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const ok = await cdp.evalJson(`return Boolean(${jsCondition});`);
+      if (ok) return true;
+    } catch {}
+    await sleep(intervalMs);
+  }
+  return false;
+}
+
+async function main() {
+  const chromePath = resolveChromePath();
+  const userDataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'portsip-cdp-'));
+  const chrome = spawn(
+    chromePath,
+    [
+      '--headless=new',
+      '--no-sandbox',
+      `--remote-debugging-port=${CDP_PORT}`,
+      `--user-data-dir=${userDataDir}`,
+      '--window-size=1440,900',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-gpu',
+      'about:blank',
+    ],
+    { stdio: 'ignore' },
+  );
+
+  let cdp;
+  const failures = [];
+  const assert = (cond, msg) => {
+    if (!cond) failures.push(msg);
+  };
+
+  const results = {
+    scalarDeepLinks: [],
+    continuousNavigation: {},
+    specDistinction: {},
+    scalarRoots: [],
+    modelExpansion: null,
+    pilotDocs: [],
+    failures,
+  };
+
+  try {
+    const wsUrl = await waitForCdp(CDP_PORT);
+    cdp = new CdpClient(wsUrl);
+    await cdp.connect();
+    await cdp.send('Page.enable');
+    await cdp.send('Network.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+
+    const pageErrors = [];
+    const pageFailedReqs = [];
+    const pageExternalReqs = [];
+
+    cdp.on('Runtime.consoleAPICalled', (p) => {
+      if (p.type === 'error') {
+        pageErrors.push(p.args.map((a) => a.value ?? a.description).join(' '));
+      }
+    });
+    cdp.on('Runtime.exceptionThrown', (p) => {
+      pageErrors.push(p.exceptionDetails?.text || 'Uncaught exception');
+    });
+    cdp.on('Network.requestWillBeSent', (p) => {
+      const url = p.request?.url || '';
+      if (/^https?:\/\//i.test(url) && !url.startsWith(BASE_URL)) {
+        pageExternalReqs.push(url);
+      }
+    });
+    cdp.on('Network.responseReceived', (p) => {
+      const status = p.response?.status || 0;
+      const url = p.response?.url || '';
+      if (status >= 400 && url.startsWith(BASE_URL)) {
+        pageFailedReqs.push(`${status} ${url}`);
+      }
+    });
+
+    const resetTrackers = () => {
+      pageErrors.length = 0;
+      pageFailedReqs.length = 0;
+      pageExternalReqs.length = 0;
+    };
+
+    const waitScalarReady = async () => {
+      const ok = await waitForCondition(
+        cdp,
+        `document.querySelectorAll('[id^="api-"], a[href^="#tag/"], a[href="#models"]').length > 5`,
+        25000,
+      );
+      if (ok) await sleep(1800);
+      return ok;
+    };
+
+    const measureScalarHash = async (expectedHash) =>
+      cdp.evalJson(`
+        const want = ${JSON.stringify(expectedHash)};
+        const esc = CSS.escape(want);
+        const target =
+          document.querySelector('[id="' + esc + '"]') ||
+          document.getElementById(want) ||
+          document.querySelector('[id$="/' + esc + '"]');
+        const rect = target ? target.getBoundingClientRect() : null;
+        return {
+          pathname: window.location.pathname,
+          hash: window.location.hash,
+          scrollY: Math.round(window.scrollY),
+          targetFound: Boolean(target),
+          targetId: target?.id || null,
+          targetRectTop: rect ? Math.round(rect.top) : null,
+          targetRectHeight: rect ? Math.round(rect.height) : null,
+          inViewportNearTop: rect ? (rect.top >= -150 && rect.top <= 450 && rect.height > 0) : false,
+          hasDeployModal: (document.body.innerText || '').includes('Deploy your API on Scalar'),
+          hasAskAiBtn: Array.from(document.querySelectorAll('button')).some(b => /ask ai/i.test(b.textContent || '')),
+        };
+      `);
+
+    // 1. Independent fixtures for 5 representative legacy API deep links (direct open + F5 reload)
+    const deepFixtures = [
+      {
+        name: 'v22.9.2 operation: Retrieve Network Configurations',
+        path: '/development-portsip/rest-apis/version-22.9.2/administrations/retrieve-network-configurations',
+        expectedHash: 'tag/administration/GET/network',
+        screenshot: 'e2e-scalar-op-network.png',
+      },
+      {
+        name: 'v22.9.2 guide: Schema',
+        path: '/development-portsip/rest-apis/version-22.9.2/get-started/schema',
+        expectedHash: 'description/schema',
+      },
+      {
+        name: 'v22.9.2 model-index: Models',
+        path: '/development-portsip/rest-apis/version-22.9.2/models',
+        expectedHash: 'models',
+      },
+      {
+        name: 'v22.9 tag: Administrations',
+        path: '/development-portsip/rest-apis/version-22.9/administrations',
+        expectedHash: 'tag/administration',
+      },
+      {
+        name: 'v22.9 model-index: Models',
+        path: '/development-portsip/rest-apis/version-22.9/models',
+        expectedHash: 'models',
+      },
+    ];
+
+    for (const fx of deepFixtures) {
+      resetTrackers();
+      await cdp.send('Page.navigate', { url: `${BASE_URL}${fx.path}` });
+      const loaded1 = await waitScalarReady();
+      const initial = await measureScalarHash(fx.expectedHash);
+
+      if (fx.screenshot && SCREENSHOT_DIR) {
+        fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+        const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(
+          path.join(SCREENSHOT_DIR, fx.screenshot),
+          Buffer.from(shot.data, 'base64'),
+        );
+      }
+
+      await cdp.send('Page.reload', { ignoreCache: true });
+      const loaded2 = await waitScalarReady();
+      const afterReload = await measureScalarHash(fx.expectedHash);
+
+      for (const [phase, loaded, st] of [
+        ['initial', loaded1, initial],
+        ['afterReload', loaded2, afterReload],
+      ]) {
+        assert(loaded, `[${fx.name} ${phase}] Scalar did not finish loading`);
+        assert(st.pathname === fx.path, `[${fx.name} ${phase}] pathname mismatch: ${st.pathname}`);
+        assert(
+          st.hash === `#${fx.expectedHash}`,
+          `[${fx.name} ${phase}] hash mismatch: got=${st.hash} want=#${fx.expectedHash}`,
+        );
+        assert(st.targetFound, `[${fx.name} ${phase}] target element not found for ${fx.expectedHash}`);
+        assert(
+          st.inViewportNearTop,
+          `[${fx.name} ${phase}] target not scrolled near viewport top (top=${st.targetRectTop})`,
+        );
+        assert(!st.hasDeployModal, `[${fx.name} ${phase}] Scalar Deploy modal appeared`);
+        assert(!st.hasAskAiBtn, `[${fx.name} ${phase}] Scalar Ask AI button appeared`);
+      }
+      assert(pageErrors.length === 0, `[${fx.name}] console errors: ${pageErrors.join('; ')}`);
+      assert(pageFailedReqs.length === 0, `[${fx.name}] failed reqs: ${pageFailedReqs.join('; ')}`);
+      assert(pageExternalReqs.length === 0, `[${fx.name}] external CDN reqs: ${pageExternalReqs.join('; ')}`);
+
+      results.scalarDeepLinks.push({
+        name: fx.name,
+        expectedPath: fx.path,
+        expectedHash: fx.expectedHash,
+        initial,
+        afterReload,
+        errors: [...pageErrors],
+        failedReqs: [...pageFailedReqs],
+        externalReqs: [...pageExternalReqs],
+      });
+    }
+
+    // 2. Continuous Navigation, Explicit-Hash Reload, Browser Back & SMS Switch (P0-1 + P1)
+    resetTrackers();
+    const navPath =
+      '/development-portsip/rest-apis/version-22.9.2/administrations/retrieve-network-configurations';
+    await cdp.send('Page.navigate', { url: `${BASE_URL}${navPath}` });
+    assert(await waitScalarReady(), '[P0-1] Initial page failed to load');
+    const step1Get = await measureScalarHash('tag/administration/GET/network');
+    assert(
+      step1Get.hash === '#tag/administration/GET/network' && step1Get.inViewportNearTop,
+      `[P0-1] Initial GET /network did not focus: ${JSON.stringify(step1Get)}`,
+    );
+
+    const clickedPost = await cdp.evalJson(`
+      const link = document.querySelector('a[href="#tag/administration/POST/network"]');
+      if (!link) return false;
+      link.click();
+      return true;
+    `);
+    assert(clickedPost, '[P0-1] Sidebar link for POST /network not found');
+    await sleep(2000);
+    const step2Post = await measureScalarHash('tag/administration/POST/network');
+    assert(
+      step2Post.hash === '#tag/administration/POST/network' && step2Post.inViewportNearTop,
+      `[P0-1] Clicking POST /network failed/bounced: ${JSON.stringify(step2Post)}`,
+    );
+
+    await cdp.send('Page.reload', { ignoreCache: true });
+    assert(await waitScalarReady(), '[P0-1] Reload on explicit POST hash failed to load');
+    const step3ReloadPost = await measureScalarHash('tag/administration/POST/network');
+    assert(
+      step3ReloadPost.hash === '#tag/administration/POST/network' && step3ReloadPost.inViewportNearTop,
+      `[P0-1] F5 reload did not preserve POST /network: ${JSON.stringify(step3ReloadPost)}`,
+    );
+
+    const clickedModels = await cdp.evalJson(`
+      const link = document.querySelector('a[href="#models"]');
+      if (!link) return false;
+      link.click();
+      return true;
+    `);
+    assert(clickedModels, '[P0-1] Sidebar link for #models not found');
+    await sleep(1500);
+    const step4Models = await measureScalarHash('models');
+    assert(
+      step4Models.hash === '#models' && step4Models.targetFound && step4Models.inViewportNearTop,
+      `[P0-1] Clicking Models failed/bounced: ${JSON.stringify(step4Models)}`,
+    );
+
+    // Browser Back -> MUST preserve POST hash AND scroll target back into viewport!
+    await cdp.evalJson(`window.history.back();`);
+    await sleep(1500);
+    const step5Back = await measureScalarHash('tag/administration/POST/network');
+    assert(
+      step5Back.hash === '#tag/administration/POST/network' &&
+        step5Back.targetFound &&
+        step5Back.inViewportNearTop &&
+        step5Back.scrollY > 0,
+      `[P0-1] Browser Back failed viewport/hash check: ${JSON.stringify(step5Back)}`,
+    );
+    assert(pageErrors.length === 0, `[P0-1] console errors: ${pageErrors.join('; ')}`);
+    assert(pageFailedReqs.length === 0, `[P0-1] failed HTTP reqs: ${pageFailedReqs.join('; ')}`);
+    assert(pageExternalReqs.length === 0, `[P0-1] external reqs: ${pageExternalReqs.join('; ')}`);
+
+    // Second continuous-navigation sample: SMS/MMS operation -> switch & verify viewport + HTTP!
+    resetTrackers();
+    const smsPath =
+      '/development-portsip/rest-apis/version-22.9.2/sms-mms/retrieve-a-sms-mms-service';
+    await cdp.send('Page.navigate', { url: `${BASE_URL}${smsPath}` });
+    assert(await waitScalarReady(), '[P0-1 SMS] SMS page failed to load');
+    const smsClick = await cdp.evalJson(`
+      const initialHash = window.location.hash;
+      const otherLink = Array.from(document.querySelectorAll('a[href^="#tag/smsmms/"]'))
+        .find(a => a.getAttribute('href') && a.getAttribute('href') !== initialHash);
+      if (!otherLink) return { found: false, initialHash };
+      const targetHref = otherLink.getAttribute('href');
+      otherLink.click();
+      return { found: true, initialHash, targetHref };
+    `);
+    assert(smsClick.found, '[P0-1 SMS] Could not find sibling SMS/MMS operation link');
+    await sleep(1800);
+    const smsTargetHash = (smsClick.targetHref || '').replace(/^#/, '');
+    const smsAfter = smsTargetHash ? await measureScalarHash(smsTargetHash) : { hash: '', targetFound: false, inViewportNearTop: false };
+    assert(
+      smsAfter.hash === smsClick.targetHref && smsAfter.targetFound && smsAfter.inViewportNearTop,
+      `[P0-1 SMS] Sibling SMS switch failed/bounced: ${JSON.stringify(smsAfter)} want=${smsClick.targetHref}`,
+    );
+    assert(pageErrors.length === 0, `[P0-1 SMS] console errors: ${pageErrors.join('; ')}`);
+    assert(pageFailedReqs.length === 0, `[P0-1 SMS] failed HTTP reqs: ${pageFailedReqs.join('; ')}`);
+    assert(pageExternalReqs.length === 0, `[P0-1 SMS] external reqs: ${pageExternalReqs.join('; ')}`);
+
+    results.continuousNavigation = {
+      step1Get,
+      step2Post,
+      step3ReloadPost,
+      step4Models,
+      step5Back,
+      smsSwitch: { ...smsClick, after: smsAfter },
+    };
+
+    // 3. Live v22.9 (707 ops) vs v22.9.2 (709 ops) spec distinction + Scalar root pages & model expand
+    const [spec229, spec2292] = await Promise.all([
+      fetch(`${BASE_URL}/openapi/v22.9.json`).then((r) => {
+        assert(r.ok, `GET /openapi/v22.9.json returned ${r.status}`);
+        return r.json();
+      }),
+      fetch(`${BASE_URL}/openapi/v22.9.2.json`).then((r) => {
+        assert(r.ok, `GET /openapi/v22.9.2.json returned ${r.status}`);
+        return r.json();
+      }),
+    ]);
+    const countOps = (s) =>
+      Object.values(s.paths || {}).reduce(
+        (acc, p) => acc + ['get', 'post', 'put', 'patch', 'delete', 'head', 'options', 'trace'].filter((m) => p?.[m]).length,
+        0,
+      );
+    const ops229 = countOps(spec229);
+    const ops2292 = countOps(spec2292);
+    const hasCdrIn229 = Boolean(spec229.paths?.['/dataflow/analytics/calls/cdrs']?.post);
+    const hasCdrIn2292 = Boolean(spec2292.paths?.['/dataflow/analytics/calls/cdrs']?.post);
+    assert(ops229 === 707, `Served v22.9.json ops mismatch: got=${ops229} want=707`);
+    assert(ops2292 === 709, `Served v22.9.2.json ops mismatch: got=${ops2292} want=709`);
+    assert(!hasCdrIn229, 'Served v22.9.json must NOT contain POST /dataflow/analytics/calls/cdrs');
+    assert(hasCdrIn2292, 'Served v22.9.2.json MUST contain POST /dataflow/analytics/calls/cdrs');
+    results.specDistinction = { ops229, ops2292, hasCdrIn229, hasCdrIn2292 };
+
+    for (const rootVer of ['22.9.2', '22.9', '22.2']) {
+      resetTrackers();
+      const rootPath = `/development-portsip/rest-apis/version-${rootVer}`;
+      // Verify raw SSR HTML title BEFORE browser JS hydration
+      const rawHtmlRes = await fetch(`${BASE_URL}${rootPath}`);
+      assert(rawHtmlRes.ok, `[Scalar root v${rootVer}] HTTP status ${rawHtmlRes.status}`);
+      const rawHtml = await rawHtmlRes.text();
+      const expectedTitle = `PortSIP PBX REST API v${rootVer} | PortSIP Documentation`;
+      assert(
+        rawHtml.includes(`>${expectedTitle}</title>`),
+        `[Scalar root v${rootVer}] SSR HTML missing <title>${expectedTitle}</title>`,
+      );
+
+      await cdp.send('Page.navigate', { url: `${BASE_URL}${rootPath}` });
+      const loaded = await waitScalarReady();
+      const rootInfo = await cdp.evalJson(`
+        return {
+          pathname: window.location.pathname,
+          documentTitle: document.title,
+          tagLinks: document.querySelectorAll('a[href^="#tag/"]').length,
+          hasDownloadBtn: Boolean(document.querySelector('.download-button, button[aria-label*="Download"]')),
+          hasDeployModal: (document.body.innerText || '').includes('Deploy your API on Scalar'),
+          hasAskAiBtn: Array.from(document.querySelectorAll('button')).some(b => /ask ai/i.test(b.textContent || '')),
+        };
+      `);
+      assert(loaded, `[Scalar root v${rootVer}] failed to load`);
+      assert(
+        rootInfo.documentTitle === expectedTitle,
+        `[Scalar root v${rootVer}] document.title mismatch: got="${rootInfo.documentTitle}" want="${expectedTitle}"`,
+      );
+      assert(rootInfo.tagLinks > 10, `[Scalar root v${rootVer}] too few tag links: ${rootInfo.tagLinks}`);
+      assert(rootInfo.hasDownloadBtn, `[Scalar root v${rootVer}] missing JSON download button`);
+      assert(!rootInfo.hasDeployModal, `[Scalar root v${rootVer}] Deploy modal appeared`);
+      assert(!rootInfo.hasAskAiBtn, `[Scalar root v${rootVer}] Ask AI button appeared`);
+      assert(pageErrors.length === 0, `[Scalar root v${rootVer}] console errors: ${pageErrors.join('; ')}`);
+      assert(pageFailedReqs.length === 0, `[Scalar root v${rootVer}] failed HTTP reqs: ${pageFailedReqs.join('; ')}`);
+      assert(pageExternalReqs.length === 0, `[Scalar root v${rootVer}] external CDN reqs: ${pageExternalReqs.join('; ')}`);
+
+      // On v22.9.2 root, also test expanding a real OpenAPI model schema under Models
+      if (rootVer === '22.9.2') {
+        const modelInfo = await cdp.evalJson(`
+          const modelsLink = document.querySelector('a[href="#models"]');
+          if (modelsLink) modelsLink.click();
+          await new Promise(r => setTimeout(r, 700));
+          const showMore = Array.from(document.querySelectorAll('button')).find(b => /show more/i.test(b.textContent || ''));
+          if (showMore) { showMore.click(); await new Promise(r => setTimeout(r, 500)); }
+          const idModel = document.querySelector('[id="api-1/models/id-2"], [id$="/models/id-2"]');
+          if (!idModel) return { found: false, expandedText: '', hasRoleIdDesc: false };
+          const btn = idModel.querySelector('button') || idModel.closest('button') || idModel;
+          btn.click();
+          await new Promise(r => setTimeout(r, 500));
+          const modelsSection = document.querySelector('[id="api-1/models"], [id$="/models"]') || idModel.parentElement;
+          const txt = (modelsSection?.textContent || '').replace(/\\s+/g, ' ');
+          return {
+            found: true,
+            expandedText: txt.slice(0, 260),
+            hasRoleIdDesc: /unique ID of role/i.test(txt) && /string/i.test(txt),
+          };
+        `);
+        results.modelExpansion = modelInfo;
+        assert(
+          modelInfo.found && modelInfo.hasRoleIdDesc,
+          `[Scalar root v22.9.2] Model schema expansion failed: ${JSON.stringify(modelInfo)}`,
+        );
+      }
+
+      results.scalarRoots.push({ version: rootVer, loaded, ssrTitleMatched: true, ...rootInfo });
+    }
+
+    // 4. All 6 V3.1 Pilot Gate documents
+    const pilotDocs = [
+      {
+        path: '/portsip-communications-solution/portsip-pbx-administration-guide/3-tenant-management/3-tenant-management',
+        expectedH1: 'Managing Tenants',
+        expectedMinImgs: 2,
+      },
+      {
+        path: '/portsip-communications-solution/portsip-pbx-administration-guide/3-tenant-management/3-tenant-management-1',
+        expectedH1: 'Password and Sign-In Security',
+        expectedMinImgs: 2,
+      },
+      {
+        path: '/portsip-communications-solution/portsip-pbx-administration-guide/20-cdr-and-call-recordings/call-history',
+        expectedH1: 'Call History',
+        expectedMinImgs: 3,
+      },
+      {
+        path: '/portsip-communications-solution/portsip-pbx-administration-guide/20-cdr-and-call-recordings/cdr',
+        expectedH1: 'CDR',
+        expectedMinImgs: 3,
+      },
+      {
+        path: '/development-portsip/call-control-api',
+        expectedH1: 'Call Control APIs',
+        expectedMinImgs: 0,
+        expectedTabs: 7,
+        expectCleanBearer: true,
+        screenshot: 'e2e-pilot-call-control-api.png',
+      },
+      {
+        path: '/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-im-service',
+        expectedH1: 'Install IM Service',
+        expectedMinImgs: 5,
+        expectedWarnings: 1,
+        screenshot: 'e2e-pilot-install-im-service.png',
+      },
+    ];
+
+    for (const doc of pilotDocs) {
+      resetTrackers();
+      await cdp.send('Page.navigate', { url: `${BASE_URL}${doc.path}` });
+      const ready = await waitForCondition(
+        cdp,
+        `document.querySelector('article h1') && window.location.pathname === ${JSON.stringify(doc.path)}`,
+        15000,
+      );
+      assert(ready, `[Pilot ${doc.path}] page did not render article h1 in time`);
+      await sleep(600);
+
+      const info = await cdp.evalJson(`
+        const h1 = document.querySelector('article h1')?.textContent?.trim() || '';
+        const imgEls = Array.from(document.querySelectorAll('article img'));
+        for (const img of imgEls) {
+          img.loading = 'eager';
+          img.scrollIntoView({ behavior: 'instant', block: 'center' });
+          if (!img.complete) {
+            await new Promise((resolve) => {
+              const done = () => resolve();
+              img.addEventListener('load', done, { once: true });
+              img.addEventListener('error', done, { once: true });
+              setTimeout(done, 4000);
+            });
+          }
+        }
+        window.scrollTo(0, 0);
+        await new Promise((r) => setTimeout(r, 150));
+        const imgs = imgEls.map(img => ({
+          src: img.getAttribute('src'),
+          complete: img.complete,
+          naturalWidth: img.naturalWidth,
+        }));
+        const bodyText = document.querySelector('article')?.textContent || '';
+        return {
+          pathname: window.location.pathname,
+          h1,
+          imgCount: imgs.length,
+          allImgsLoaded: imgs.every(i => i.complete && i.naturalWidth > 0),
+          brokenImgs: imgs.filter(i => !i.complete || i.naturalWidth === 0),
+          hasRawGitbook: bodyText.includes('{%') || bodyText.includes('<mark'),
+          hasBrokenBearer: bodyText.includes('Bearer &lt;token&gt;'),
+          hasCleanBearer: bodyText.includes('Bearer <token>'),
+          tabsContainers: document.querySelectorAll('article ul.tabs').length,
+          warningAdmonitions: document.querySelectorAll('article .theme-admonition-warning, article .alert--warning').length,
+          codeBlocks: document.querySelectorAll('article pre code').length,
+        };
+      `);
+
+      let tabSwitchOk = null;
+      if (doc.expectedTabs) {
+        tabSwitchOk = await cdp.evalJson(`
+          const tab400 = Array.from(document.querySelectorAll('article ul.tabs li[role="tab"]'))
+            .find(li => li.textContent?.trim() === '400');
+          if (!tab400) return { found: false, switched: false };
+          tab400.click();
+          await new Promise(r => setTimeout(r, 150));
+          return { found: true, switched: tab400.getAttribute('aria-selected') === 'true' };
+        `);
+        assert(info.tabsContainers === doc.expectedTabs, `[Pilot ${doc.path}] tabs count=${info.tabsContainers} want=${doc.expectedTabs}`);
+        assert(tabSwitchOk?.found && tabSwitchOk?.switched, `[Pilot ${doc.path}] 400 tab switch failed`);
+      }
+      if (doc.expectCleanBearer) {
+        assert(info.hasCleanBearer && !info.hasBrokenBearer, `[Pilot ${doc.path}] Bearer <token> rendering check failed`);
+      }
+      if (doc.expectedWarnings) {
+        assert(info.warningAdmonitions >= doc.expectedWarnings, `[Pilot ${doc.path}] missing warning admonition`);
+      }
+
+      assert(info.h1 === doc.expectedH1, `[Pilot ${doc.path}] H1 mismatch: got="${info.h1}" want="${doc.expectedH1}"`);
+      assert(info.imgCount >= doc.expectedMinImgs, `[Pilot ${doc.path}] imgCount=${info.imgCount} < ${doc.expectedMinImgs}`);
+      assert(info.allImgsLoaded, `[Pilot ${doc.path}] broken images: ${JSON.stringify(info.brokenImgs)}`);
+      assert(!info.hasRawGitbook, `[Pilot ${doc.path}] raw GitBook syntax leak`);
+      assert(pageErrors.length === 0, `[Pilot ${doc.path}] console errors: ${pageErrors.join('; ')}`);
+      assert(pageFailedReqs.length === 0, `[Pilot ${doc.path}] failed reqs: ${pageFailedReqs.join('; ')}`);
+      assert(pageExternalReqs.length === 0, `[Pilot ${doc.path}] external CDN reqs: ${pageExternalReqs.join('; ')}`);
+
+      if (doc.screenshot && SCREENSHOT_DIR) {
+        fs.mkdirSync(SCREENSHOT_DIR, { recursive: true });
+        const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(
+          path.join(SCREENSHOT_DIR, doc.screenshot),
+          Buffer.from(shot.data, 'base64'),
+        );
+      }
+
+      results.pilotDocs.push({
+        expectedPath: doc.path,
+        expectedH1: doc.expectedH1,
+        h1Match: info.h1 === doc.expectedH1,
+        tabSwitchOk,
+        ...info,
+        errors: [...pageErrors],
+        failedReqs: [...pageFailedReqs],
+        externalReqs: [...pageExternalReqs],
+      });
+    }
+
+    console.log(JSON.stringify(results, null, 2));
+
+    if (failures.length > 0) {
+      console.error(`\nPHASE 2 BROWSER E2E FAILED (${failures.length} failure(s)):`);
+      for (const f of failures) console.error(`  - ${f}`);
+      process.exitCode = 1;
+      return;
+    }
+    console.log('\nPHASE 2 BROWSER E2E PASSED (0 failures).');
+  } finally {
+    await cdp?.close();
+    try {
+      chrome.kill();
+    } catch {}
+    await sleep(300);
+    try {
+      fs.rmSync(userDataDir, { recursive: true, force: true });
+    } catch {}
+  }
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

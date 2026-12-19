@@ -1,0 +1,1515 @@
+{
+  "asOf": "2026-12-18",
+  "scope": "PortSIP Phase 1. Operation identity is HTTP method and path. Modified lists changed first-level fields, including documentation-only changes. A difference does not establish a breaking change.",
+  "versions": [
+    {
+      "version": "22.2",
+      "gitBookUrl": "https://openapi.gitbook.com/o/-Milm6kpClvXEV3eN1Iv/spec/22-2-7-2.json",
+      "sourceOfReference": "SUMMARY.md spec",
+      "file": "static/openapi/v22.2.json",
+      "gitBook": {
+        "sha256": "672e5cf97092a01c3d90a7e3e6ee90e21c56f12e35a6db0bce88b54a268b7e4b",
+        "bytes": 2810429,
+        "openapi": "3.1.0",
+        "infoVersion": "22.0",
+        "operations": 567,
+        "schemas": 111
+      },
+      "repository": {
+        "sha256": "454332b8812952a2311818b78d1fa3e72f16bdb093dd26acbbe9bfeb04870ae8",
+        "bytes": 2822177,
+        "openapi": "3.1.0",
+        "infoVersion": "22.2",
+        "operations": 568,
+        "schemas": 111
+      },
+      "byteIdentical": false,
+      "sameAsSupplied": true,
+      "changedTopLevelKeys": [
+        "components",
+        "info",
+        "paths",
+        "tags"
+      ],
+      "operations": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [
+          "GET /user/sessions"
+        ],
+        "modified": {
+          "GET /acb": [
+            "x-subcategory"
+          ],
+          "GET /admin/ms365": [
+            "x-subcategory"
+          ],
+          "GET /admin/ms365/certificate": [
+            "x-subcategory"
+          ],
+          "GET /admin/notification": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /call_park_groups": [
+            "x-subcategory"
+          ],
+          "GET /call_park_groups/{id}": [
+            "x-subcategory"
+          ],
+          "GET /call_park_groups/{id}/members": [
+            "x-subcategory"
+          ],
+          "GET /call_pickup_groups": [
+            "x-subcategory"
+          ],
+          "GET /call_pickup_groups/{id}": [
+            "x-subcategory"
+          ],
+          "GET /call_pickup_groups/{id}/members": [
+            "x-subcategory"
+          ],
+          "GET /call_pickup_groups/{id}/members/{extension_number}": [
+            "x-subcategory"
+          ],
+          "GET /call_queue_servers/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /call_queue_servers/{id}/status": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /call_rates": [
+            "x-subcategory"
+          ],
+          "GET /call_rates/export": [
+            "x-subcategory"
+          ],
+          "GET /call_rates/{id}": [
+            "x-subcategory"
+          ],
+          "GET /call_reports": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /call_reports/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /calllogs": [
+            "operationId",
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /calllogs/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /cdrs": [
+            "x-category"
+          ],
+          "GET /cdrs/{id}": [
+            "x-category"
+          ],
+          "GET /completed_call_reports": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /completed_call_reports/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /conference_servers": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /conference_servers/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /conference_servers/{id}/status": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /contacts": [
+            "x-subcategory"
+          ],
+          "GET /contacts/export": [
+            "x-subcategory"
+          ],
+          "GET /contacts/{id}": [
+            "x-subcategory"
+          ],
+          "GET /dect_phone_models": [
+            "x-subcategory"
+          ],
+          "GET /dect_phone_models/{name}": [
+            "x-subcategory"
+          ],
+          "GET /dect_phones": [
+            "x-category"
+          ],
+          "GET /dect_phones/{id}": [
+            "x-category"
+          ],
+          "GET /dect_phones/{id}/members": [
+            "x-category"
+          ],
+          "GET /dect_phones/{id}/members/{extension_number}": [
+            "x-category"
+          ],
+          "GET /default_email_templates": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /default_email_templates/{name}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /exclusive_numbers": [
+            "x-subcategory"
+          ],
+          "GET /exclusive_numbers/export": [
+            "x-subcategory"
+          ],
+          "GET /exclusive_numbers/{id}": [
+            "x-subcategory"
+          ],
+          "GET /exclusive_numbers/{id}/call_queues": [
+            "x-subcategory"
+          ],
+          "GET /exclusive_numbers/{id}/call_queues/{queue_id}/agents": [
+            "x-subcategory"
+          ],
+          "GET /extension_numbers/{extension_number}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /external_messages": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /external_messages/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /feature_access_codes": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /files": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /files/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /groups": [
+            "x-subcategory"
+          ],
+          "GET /groups/{id}": [
+            "x-subcategory"
+          ],
+          "GET /groups/{id}/members": [
+            "x-subcategory"
+          ],
+          "GET /groups/{id}/members/{extension_number}": [
+            "x-subcategory"
+          ],
+          "GET /holidays": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /holidays/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /im": [
+            "x-subcategory"
+          ],
+          "GET /im/token": [
+            "x-subcategory"
+          ],
+          "GET /info": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /ivr_servers": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /ivr_servers/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /ivr_servers/{id}/status": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /ivrs": [
+            "x-subcategory"
+          ],
+          "GET /ivrs/{id}": [
+            "x-subcategory"
+          ],
+          "GET /ivrs/{id}/action_urls": [
+            "x-subcategory"
+          ],
+          "GET /ivrs/{id}/action_urls/{url_id}": [
+            "x-subcategory"
+          ],
+          "GET /ivrs/{id}/status": [
+            "x-subcategory"
+          ],
+          "GET /license": [
+            "x-subcategory"
+          ],
+          "GET /login": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /media_servers": [
+            "x-subcategory"
+          ],
+          "GET /media_servers/{id}": [
+            "x-subcategory"
+          ],
+          "GET /media_servers/{id}/status": [
+            "x-subcategory"
+          ],
+          "GET /mobile_push": [
+            "x-subcategory"
+          ],
+          "GET /mobile_push/{id}": [
+            "x-subcategory"
+          ],
+          "GET /moh_server": [
+            "x-subcategory"
+          ],
+          "GET /moh_server/musics": [
+            "x-subcategory"
+          ],
+          "GET /moh_server/musics/{id}": [
+            "x-subcategory"
+          ],
+          "GET /ms365": [
+            "x-subcategory"
+          ],
+          "GET /ms365/certificate": [
+            "x-subcategory"
+          ],
+          "GET /ms365/users": [
+            "x-subcategory"
+          ],
+          "GET /network": [
+            "x-subcategory"
+          ],
+          "GET /outbound_rules": [
+            "x-subcategory"
+          ],
+          "GET /outbound_rules/export": [
+            "x-subcategory"
+          ],
+          "GET /outbound_rules/{id}": [
+            "x-subcategory"
+          ],
+          "GET /outbound_rules/{id}/applied_groups": [
+            "x-subcategory"
+          ],
+          "GET /outbound_rules/{id}/applied_groups/{group_id}": [
+            "x-subcategory"
+          ],
+          "GET /phone_models": [
+            "x-subcategory"
+          ],
+          "GET /phone_models/{filename}": [
+            "x-subcategory"
+          ],
+          "GET /phones": [
+            "x-subcategory"
+          ],
+          "GET /phones/{mac}": [
+            "x-subcategory"
+          ],
+          "GET /phones/{mac}/assignee": [
+            "x-subcategory"
+          ],
+          "GET /recordings": [
+            "x-category"
+          ],
+          "GET /recordings/{id}": [
+            "x-category"
+          ],
+          "GET /roles": [
+            "x-subcategory"
+          ],
+          "GET /roles/{name}": [
+            "responses",
+            "x-subcategory"
+          ],
+          "GET /sbc": [
+            "x-subcategory"
+          ],
+          "GET /sbc/token": [
+            "x-subcategory"
+          ],
+          "GET /shared_voicemails": [
+            "x-subcategory"
+          ],
+          "GET /shared_voicemails/{id}": [
+            "x-subcategory"
+          ],
+          "GET /shared_voicemails/{id}/greetings": [
+            "x-subcategory"
+          ],
+          "GET /shared_voicemails/{id}/voicemails": [
+            "x-subcategory"
+          ],
+          "GET /shared_voicemails/{id}/voicemails/{mail_id}": [
+            "x-subcategory"
+          ],
+          "GET /tenant": [
+            "x-subcategory"
+          ],
+          "GET /tenant/balance": [
+            "x-subcategory"
+          ],
+          "GET /tenant/billing": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /tenant/custom_headers": [
+            "x-subcategory"
+          ],
+          "GET /tenant/notification": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "GET /tenant/password_policy": [
+            "x-subcategory"
+          ],
+          "GET /tenant/status": [
+            "x-subcategory"
+          ],
+          "GET /transports": [
+            "x-subcategory"
+          ],
+          "GET /transports/{id}": [
+            "x-subcategory"
+          ],
+          "GET /transports/{id}/status": [
+            "x-subcategory"
+          ],
+          "GET /user": [
+            "x-subcategory"
+          ],
+          "GET /user/balance": [
+            "x-subcategory"
+          ],
+          "GET /user/call_queues": [
+            "x-subcategory"
+          ],
+          "GET /user/call_queues/{id}/agent": [
+            "x-subcategory"
+          ],
+          "GET /user/cdrs": [
+            "x-subcategory"
+          ],
+          "GET /user/cdrs/{id}": [
+            "x-subcategory"
+          ],
+          "GET /user/contacts": [
+            "x-subcategory"
+          ],
+          "GET /user/contacts/{id}": [
+            "x-subcategory"
+          ],
+          "GET /user/external_messages": [
+            "x-subcategory"
+          ],
+          "GET /user/external_messages/{id}": [
+            "x-subcategory"
+          ],
+          "GET /user/global_holidays": [
+            "x-subcategory"
+          ],
+          "GET /user/greetings": [
+            "x-subcategory"
+          ],
+          "GET /user/holidays": [
+            "x-subcategory"
+          ],
+          "GET /user/holidays/{id}": [
+            "x-subcategory"
+          ],
+          "GET /user/meetings": [
+            "x-subcategory"
+          ],
+          "GET /user/meetings/{id}": [
+            "x-subcategory"
+          ],
+          "GET /user/meetings/{id}/participants": [
+            "x-subcategory"
+          ],
+          "GET /user/meetings/{id}/participants/{participant_id}": [
+            "x-subcategory"
+          ],
+          "GET /user/meetings/{id}/status": [
+            "x-subcategory"
+          ],
+          "GET /user/outbound_caller_ids": [
+            "x-subcategory"
+          ],
+          "GET /user/phones": [
+            "x-subcategory"
+          ],
+          "GET /user/phones/{id}": [
+            "x-subcategory"
+          ],
+          "GET /user/recordings": [
+            "x-subcategory"
+          ],
+          "GET /user/recordings/{id}": [
+            "x-subcategory"
+          ],
+          "GET /user/ring_groups": [
+            "x-subcategory"
+          ],
+          "GET /user/speed_dial_100": [
+            "x-subcategory"
+          ],
+          "GET /user/speed_dial_100/{id}": [
+            "x-subcategory"
+          ],
+          "GET /user/speed_dial_8": [
+            "x-subcategory"
+          ],
+          "GET /user/speed_dial_8/{id}": [
+            "x-subcategory"
+          ],
+          "GET /user/status": [
+            "x-subcategory"
+          ],
+          "GET /voicemail": [
+            "x-subcategory"
+          ],
+          "GET /voicemails": [
+            "x-subcategory"
+          ],
+          "GET /voicemails/{id}": [
+            "x-subcategory"
+          ],
+          "GET /whatsapp": [
+            "x-category"
+          ],
+          "GET /whatsapp/{id}": [
+            "x-category"
+          ],
+          "POST /acb": [
+            "x-subcategory"
+          ],
+          "POST /admin/ms365": [
+            "x-subcategory"
+          ],
+          "POST /admin/ms365/certificate": [
+            "x-subcategory"
+          ],
+          "POST /admin/notification": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /admin/notification/test_email": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /brand": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /call_park_groups": [
+            "x-subcategory"
+          ],
+          "POST /call_park_groups/{id}": [
+            "x-subcategory"
+          ],
+          "POST /call_park_groups/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /call_park_groups/{id}/members/{extension_number}": [
+            "x-subcategory"
+          ],
+          "POST /call_park_groups/{id}/members/{extension_number}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /call_pickup_groups": [
+            "x-subcategory"
+          ],
+          "POST /call_pickup_groups/{id}": [
+            "x-subcategory"
+          ],
+          "POST /call_pickup_groups/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /call_pickup_groups/{id}/members": [
+            "x-subcategory"
+          ],
+          "POST /call_queue_servers/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /call_queue_servers/{id}/destroy": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /call_rates": [
+            "x-subcategory"
+          ],
+          "POST /call_rates/{id}": [
+            "x-subcategory"
+          ],
+          "POST /call_rates/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /call_reports": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /call_reports/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /call_reports/{id}/destroy": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /completed_call_reports/{id}/destroy": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /conference_servers": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /conference_servers/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /conference_servers/{id}/destroy": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /contacts": [
+            "x-subcategory"
+          ],
+          "POST /contacts/{id}": [
+            "x-subcategory"
+          ],
+          "POST /contacts/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /dect_phones": [
+            "x-category"
+          ],
+          "POST /dect_phones/{id}": [
+            "x-category"
+          ],
+          "POST /dect_phones/{id}/destroy": [
+            "x-category"
+          ],
+          "POST /dect_phones/{id}/members": [
+            "x-category"
+          ],
+          "POST /exclusive_numbers": [
+            "x-subcategory"
+          ],
+          "POST /exclusive_numbers/{id}": [
+            "x-subcategory"
+          ],
+          "POST /exclusive_numbers/{id}/call_queues/{queue_id}/agents": [
+            "x-subcategory"
+          ],
+          "POST /exclusive_numbers/{id}/call_queues/{queue_id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /exclusive_numbers/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /feature_access_codes": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /files/{id}/destroy": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /groups": [
+            "x-subcategory"
+          ],
+          "POST /groups/{id}": [
+            "x-subcategory"
+          ],
+          "POST /groups/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /groups/{id}/members/{extension_number}": [
+            "x-subcategory"
+          ],
+          "POST /groups/{id}/members/{extension_number}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /holidays": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /holidays/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /holidays/{id}/destroy": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /im": [
+            "x-subcategory"
+          ],
+          "POST /im/token": [
+            "x-subcategory"
+          ],
+          "POST /im/token/destroy": [
+            "x-subcategory"
+          ],
+          "POST /ivr_servers": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /ivr_servers/{id}": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /ivr_servers/{id}/destroy": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /ivrs": [
+            "x-subcategory"
+          ],
+          "POST /ivrs/{id}": [
+            "x-subcategory"
+          ],
+          "POST /ivrs/{id}/action_urls": [
+            "x-subcategory"
+          ],
+          "POST /ivrs/{id}/action_urls/{url_id}": [
+            "x-subcategory"
+          ],
+          "POST /ivrs/{id}/action_urls/{url_id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /ivrs/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /license": [
+            "x-subcategory"
+          ],
+          "POST /login": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /login/by_microsoft": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /logout": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /media_servers": [
+            "x-subcategory"
+          ],
+          "POST /media_servers/{id}": [
+            "x-subcategory"
+          ],
+          "POST /media_servers/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /mobile_push": [
+            "x-subcategory"
+          ],
+          "POST /mobile_push/{id}": [
+            "x-subcategory"
+          ],
+          "POST /mobile_push/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /moh_server": [
+            "x-subcategory"
+          ],
+          "POST /moh_server/musics": [
+            "x-subcategory"
+          ],
+          "POST /moh_server/musics/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /ms365": [
+            "x-subcategory"
+          ],
+          "POST /ms365/certificate": [
+            "x-subcategory"
+          ],
+          "POST /network": [
+            "x-subcategory"
+          ],
+          "POST /outbound_rules": [
+            "x-subcategory"
+          ],
+          "POST /outbound_rules/{id}": [
+            "x-subcategory"
+          ],
+          "POST /outbound_rules/{id}/applied_groups/{group_id}": [
+            "x-subcategory"
+          ],
+          "POST /outbound_rules/{id}/applied_groups/{group_id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /outbound_rules/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /phones/reprovision": [
+            "x-subcategory"
+          ],
+          "POST /phones/{mac}/reboot": [
+            "x-subcategory"
+          ],
+          "POST /phones/{mac}/reject": [
+            "x-subcategory"
+          ],
+          "POST /phones/{mac}/reprovision": [
+            "x-subcategory"
+          ],
+          "POST /recordings/{id}/destroy": [
+            "x-category"
+          ],
+          "POST /roles": [
+            "requestBody",
+            "x-subcategory"
+          ],
+          "POST /roles/{name}": [
+            "requestBody",
+            "x-subcategory"
+          ],
+          "POST /roles/{name}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /sbc": [
+            "x-subcategory"
+          ],
+          "POST /sbc/token": [
+            "x-subcategory"
+          ],
+          "POST /sbc/token/destroy": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails/{id}": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails/{id}/greetings": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails/{id}/greetings/{greeting_id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails/{id}/greetings/{greeting_id}/disable": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails/{id}/greetings/{greeting_id}/enable": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails/{id}/voicemails/{mail_id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails/{id}/voicemails/{mail_id}/set_read": [
+            "x-subcategory"
+          ],
+          "POST /shared_voicemails/{id}/voicemails/{mail_id}/set_unread": [
+            "x-subcategory"
+          ],
+          "POST /tenant": [
+            "x-subcategory"
+          ],
+          "POST /tenant/balance": [
+            "x-subcategory"
+          ],
+          "POST /tenant/billing": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /tenant/custom_headers": [
+            "x-subcategory"
+          ],
+          "POST /tenant/notification": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /tenant/notification/test_email": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /tenant/password_policy": [
+            "x-subcategory"
+          ],
+          "POST /transports": [
+            "x-subcategory"
+          ],
+          "POST /transports/{id}": [
+            "x-subcategory"
+          ],
+          "POST /transports/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /user": [
+            "x-subcategory"
+          ],
+          "POST /user/business_contacts/sync_tokens": [
+            "x-subcategory"
+          ],
+          "POST /user/business_contacts/sync_tokens/{token}/diff": [
+            "x-subcategory"
+          ],
+          "POST /user/business_contacts/{id}/favorite": [
+            "x-subcategory"
+          ],
+          "POST /user/business_contacts/{id}/unfavorite": [
+            "x-subcategory"
+          ],
+          "POST /user/call_queues/{id}/agent": [
+            "x-subcategory"
+          ],
+          "POST /user/cdrs/sync_tokens": [
+            "x-subcategory"
+          ],
+          "POST /user/cdrs/sync_tokens/{token}/diff": [
+            "x-subcategory"
+          ],
+          "POST /user/contacts": [
+            "x-subcategory"
+          ],
+          "POST /user/contacts/sync_tokens": [
+            "x-subcategory"
+          ],
+          "POST /user/contacts/sync_tokens/{token}/diff": [
+            "x-subcategory"
+          ],
+          "POST /user/contacts/{id}": [
+            "x-subcategory"
+          ],
+          "POST /user/contacts/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /user/contacts/{id}/favorite": [
+            "x-subcategory"
+          ],
+          "POST /user/contacts/{id}/unfavorite": [
+            "x-subcategory"
+          ],
+          "POST /user/extension_contacts/sync_tokens": [
+            "x-subcategory"
+          ],
+          "POST /user/extension_contacts/sync_tokens/{token}/diff": [
+            "x-subcategory"
+          ],
+          "POST /user/extension_contacts/{id}/favorite": [
+            "x-subcategory"
+          ],
+          "POST /user/extension_contacts/{id}/unfavorite": [
+            "x-subcategory"
+          ],
+          "POST /user/extension_password": [
+            "x-subcategory"
+          ],
+          "POST /user/global_holidays": [
+            "x-subcategory"
+          ],
+          "POST /user/greetings": [
+            "x-subcategory"
+          ],
+          "POST /user/greetings/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /user/greetings/{id}/disable": [
+            "x-subcategory"
+          ],
+          "POST /user/greetings/{id}/enable": [
+            "x-subcategory"
+          ],
+          "POST /user/holidays": [
+            "x-subcategory"
+          ],
+          "POST /user/holidays/{id}": [
+            "x-subcategory"
+          ],
+          "POST /user/holidays/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/lock": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/mute": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/participants/invite": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/participants/layout": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/participants/{participant_id}/chairman": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/participants/{participant_id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/participants/{participant_id}/mute": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/participants/{participant_id}/position": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/participants/{participant_id}/unmute": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/start": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/start_recording": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/stop": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/stop_recording": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/unlock": [
+            "x-subcategory"
+          ],
+          "POST /user/meetings/{id}/unmute": [
+            "x-subcategory"
+          ],
+          "POST /user/password": [
+            "x-subcategory"
+          ],
+          "POST /user/phones": [
+            "x-subcategory"
+          ],
+          "POST /user/phones/{id}": [
+            "x-subcategory"
+          ],
+          "POST /user/phones/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /user/presence": [
+            "x-subcategory"
+          ],
+          "POST /user/profile": [
+            "x-subcategory"
+          ],
+          "POST /user/recordings/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /user/speed_dial_100": [
+            "x-subcategory"
+          ],
+          "POST /user/speed_dial_100/{id}": [
+            "x-subcategory"
+          ],
+          "POST /user/speed_dial_100/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /user/speed_dial_8": [
+            "x-subcategory"
+          ],
+          "POST /user/speed_dial_8/{id}": [
+            "x-subcategory"
+          ],
+          "POST /user/speed_dial_8/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /users/{id}/ms365_binding": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /users/{id}/ms365_binding/destroy": [
+            "x-category",
+            "x-subcategory"
+          ],
+          "POST /voicemail": [
+            "x-subcategory"
+          ],
+          "POST /voicemails/{id}/destroy": [
+            "x-subcategory"
+          ],
+          "POST /voicemails/{id}/set_read": [
+            "x-subcategory"
+          ],
+          "POST /voicemails/{id}/set_unread": [
+            "x-subcategory"
+          ],
+          "POST /whatsapp": [
+            "x-category"
+          ],
+          "POST /whatsapp/{id}": [
+            "x-category"
+          ],
+          "POST /whatsapp/{id}/destroy": [
+            "x-category"
+          ]
+        }
+      },
+      "schemas": {
+        "onlyInGitBook": [
+          "session_id-2"
+        ],
+        "onlyInRepository": [
+          "callqueue_session_id"
+        ],
+        "modified": {
+          "session_id": [
+            "description"
+          ]
+        }
+      }
+    },
+    {
+      "version": "22.3",
+      "gitBookUrl": "https://openapi.gitbook.com/o/-Milm6kpClvXEV3eN1Iv/spec/v2230113.json",
+      "sourceOfReference": "Download OpenAPI spec",
+      "file": "static/openapi/v22.3.json",
+      "gitBook": {
+        "sha256": "88b6189116282e90db0e7720297d426102ac880bf06de0973f173c011fa945bf",
+        "bytes": 3743363,
+        "openapi": "3.1.0",
+        "infoVersion": "22.3",
+        "operations": 638,
+        "schemas": 117
+      },
+      "repository": {
+        "sha256": "c5baee2f378cb45dd75f1f190fd427d0e53377ea02b8ef7130f240b4f7c661ed",
+        "bytes": 3743611,
+        "openapi": "3.1.0",
+        "infoVersion": "22.3",
+        "operations": 638,
+        "schemas": 117
+      },
+      "byteIdentical": false,
+      "sameAsSupplied": true,
+      "changedTopLevelKeys": [
+        "paths"
+      ],
+      "operations": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [],
+        "modified": {
+          "GET /ivrs": [
+            "responses"
+          ]
+        }
+      },
+      "schemas": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [],
+        "modified": {}
+      }
+    },
+    {
+      "version": "22.5",
+      "gitBookUrl": "https://openapi.gitbook.com/o/-Milm6kpClvXEV3eN1Iv/spec/225.json",
+      "sourceOfReference": "Download OpenAPI spec",
+      "file": "static/openapi/v22.5.json",
+      "gitBook": {
+        "sha256": "54a86711c9644ea2fb7a3302d0d4be0fb992ff6bac2913c64df508181f2462c0",
+        "bytes": 3872700,
+        "openapi": "3.1.0",
+        "infoVersion": "22.4",
+        "operations": 657,
+        "schemas": 127
+      },
+      "repository": {
+        "sha256": "3e720ac53fa3d5dd7f00e742c7c264801b8a28d463c8d239d0481df197cc179b",
+        "bytes": 3872271,
+        "openapi": "3.1.0",
+        "infoVersion": "22.5",
+        "operations": 657,
+        "schemas": 127
+      },
+      "byteIdentical": false,
+      "sameAsSupplied": true,
+      "changedTopLevelKeys": [
+        "components",
+        "info",
+        "paths"
+      ],
+      "operations": {
+        "onlyInGitBook": [
+          "GET /ms365/groups/{id}/members"
+        ],
+        "onlyInRepository": [
+          "GET /ms365/groups/{id}/{type}"
+        ],
+        "modified": {
+          "GET /dataflow/report_jobs": [
+            "responses"
+          ],
+          "GET /dataflow/report_jobs/{id}": [
+            "responses"
+          ],
+          "POST /dataflow/report_jobs": [
+            "requestBody"
+          ],
+          "POST /dataflow/report_jobs/{id}": [
+            "requestBody"
+          ]
+        }
+      },
+      "schemas": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [],
+        "modified": {
+          "report_params_agent_details_activity": [
+            "allOf"
+          ],
+          "report_params_agent_not_ready_code": [
+            "allOf"
+          ],
+          "report_params_agent_queue_report": [
+            "allOf"
+          ],
+          "report_params_agent_summary_activity": [
+            "allOf"
+          ],
+          "report_params_callback_summary": [
+            "allOf"
+          ],
+          "report_params_daily_statistics": [
+            "allOf"
+          ],
+          "report_params_queue_stx": [
+            "allOf"
+          ],
+          "report_params_queue_summary": [
+            "allOf"
+          ],
+          "report_params_ringgroup_performance": [
+            "allOf"
+          ],
+          "report_params_user_statistics": [
+            "allOf"
+          ]
+        }
+      }
+    },
+    {
+      "version": "22.6",
+      "gitBookUrl": "https://openapi.gitbook.com/o/-Milm6kpClvXEV3eN1Iv/spec/Version226.json",
+      "sourceOfReference": "Download OpenAPI spec",
+      "file": "static/openapi/v22.6.json",
+      "gitBook": {
+        "sha256": "513e6cfd93cc5e043cf2153ee7d43ed999873cdf88b963900c1872f7fb5406b0",
+        "bytes": 4643082,
+        "openapi": "3.1.0",
+        "infoVersion": "22.6",
+        "operations": 674,
+        "schemas": 126
+      },
+      "repository": {
+        "sha256": "513e6cfd93cc5e043cf2153ee7d43ed999873cdf88b963900c1872f7fb5406b0",
+        "bytes": 4643082,
+        "openapi": "3.1.0",
+        "infoVersion": "22.6",
+        "operations": 674,
+        "schemas": 126
+      },
+      "byteIdentical": true,
+      "sameAsSupplied": true,
+      "changedTopLevelKeys": [],
+      "operations": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [],
+        "modified": {}
+      },
+      "schemas": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [],
+        "modified": {}
+      }
+    },
+    {
+      "version": "22.8",
+      "gitBookUrl": "https://openapi.gitbook.com/o/-Milm6kpClvXEV3eN1Iv/spec/pbx228.json",
+      "sourceOfReference": "Download OpenAPI spec",
+      "file": "static/openapi/v22.8.json",
+      "gitBook": {
+        "sha256": "6c03ef511e0eb9993039d29969ee486bea9211932bf664e0fc97ea28ac009062",
+        "bytes": 5197898,
+        "openapi": "3.1.0",
+        "infoVersion": "22.8",
+        "operations": 698,
+        "schemas": 137
+      },
+      "repository": {
+        "sha256": "6c03ef511e0eb9993039d29969ee486bea9211932bf664e0fc97ea28ac009062",
+        "bytes": 5197898,
+        "openapi": "3.1.0",
+        "infoVersion": "22.8",
+        "operations": 698,
+        "schemas": 137
+      },
+      "byteIdentical": true,
+      "sameAsSupplied": true,
+      "changedTopLevelKeys": [],
+      "operations": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [],
+        "modified": {}
+      },
+      "schemas": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [],
+        "modified": {}
+      }
+    },
+    {
+      "version": "22.9",
+      "gitBookUrl": "https://openapi.gitbook.com/o/-Milm6kpClvXEV3eN1Iv/spec/version22-9.json",
+      "sourceOfReference": "Download OpenAPI spec",
+      "file": "static/openapi/v22.9.json",
+      "gitBook": {
+        "sha256": "bbb237618b930968470db705823f3e011e4bbced70dc0439da311e199bdb8d0a",
+        "bytes": 5270505,
+        "openapi": "3.1.0",
+        "infoVersion": "22.8",
+        "operations": 707,
+        "schemas": 138
+      },
+      "repository": {
+        "sha256": "2db7a0bb1123cb20cf474e4cf693abfc5f07f8083bcbf9eea3b6c14e6f88debd",
+        "bytes": 5411436,
+        "openapi": "3.1.0",
+        "infoVersion": "22.9",
+        "operations": 709,
+        "schemas": 140
+      },
+      "byteIdentical": false,
+      "sameAsSupplied": true,
+      "changedTopLevelKeys": [
+        "components",
+        "info",
+        "paths"
+      ],
+      "operations": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [
+          "POST /dataflow/analytics/calls/cdrs",
+          "POST /dataflow/analytics/calls/user/cdrs"
+        ],
+        "modified": {
+          "GET /call_queues": [
+            "responses"
+          ],
+          "GET /call_queues/{id}": [
+            "responses"
+          ],
+          "GET /conference_rooms/{id}": [
+            "x-permissions"
+          ],
+          "GET /conference_rooms/{id}/participants": [
+            "x-permissions"
+          ],
+          "GET /conference_rooms/{id}/participants/{participant_id}": [
+            "x-permissions"
+          ],
+          "GET /conference_rooms/{id}/recordings": [
+            "x-permissions"
+          ],
+          "GET /conference_rooms/{id}/status": [
+            "x-permissions"
+          ],
+          "GET /dataflow/report_jobs": [
+            "responses"
+          ],
+          "GET /dataflow/report_jobs/{id}": [
+            "responses"
+          ],
+          "GET /dataflow/report_list": [
+            "responses"
+          ],
+          "GET /dect_phones": [
+            "x-permissions"
+          ],
+          "GET /dect_phones/{id}": [
+            "x-permissions"
+          ],
+          "GET /dect_phones/{id}/members": [
+            "x-permissions"
+          ],
+          "GET /dect_phones/{id}/members/{extension_number}": [
+            "x-permissions"
+          ],
+          "GET /hotdesking": [
+            "x-permissions"
+          ],
+          "GET /hotdesking/{id}": [
+            "x-permissions"
+          ],
+          "GET /hotdesking/{id}/status": [
+            "x-permissions"
+          ],
+          "GET /ivrs/{id}": [
+            "x-permissions"
+          ],
+          "GET /ivrs/{id}/action_urls": [
+            "x-permissions"
+          ],
+          "GET /ivrs/{id}/action_urls/{url_id}": [
+            "x-permissions"
+          ],
+          "GET /ivrs/{id}/status": [
+            "x-permissions"
+          ],
+          "GET /phones": [
+            "x-permissions"
+          ],
+          "GET /phones/{mac}": [
+            "x-permissions"
+          ],
+          "GET /phones/{mac}/assignee": [
+            "x-permissions"
+          ],
+          "GET /shared_voicemails/{id}": [
+            "x-permissions"
+          ],
+          "GET /shared_voicemails/{id}/greetings": [
+            "x-permissions"
+          ],
+          "GET /shared_voicemails/{id}/voicemails": [
+            "x-permissions"
+          ],
+          "GET /shared_voicemails/{id}/voicemails/{mail_id}": [
+            "x-permissions"
+          ],
+          "POST /call_queues": [
+            "requestBody"
+          ],
+          "POST /call_queues/{id}": [
+            "requestBody"
+          ],
+          "POST /dataflow/report_jobs": [
+            "requestBody",
+            "responses"
+          ],
+          "POST /dataflow/report_jobs/{id}": [
+            "requestBody"
+          ],
+          "POST /dect_phones/{id}/members": [
+            "x-permissions"
+          ]
+        }
+      },
+      "schemas": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [
+          "admin_request",
+          "user_request"
+        ],
+        "modified": {
+          "report_abandon_delay": [
+            "allOf"
+          ],
+          "report_agent_activity_details": [
+            "allOf"
+          ],
+          "report_agent_activity_summary": [
+            "allOf"
+          ],
+          "report_agent_not_ready_code": [
+            "allOf"
+          ],
+          "report_agent_queue_report": [
+            "allOf"
+          ],
+          "report_callback_summary": [
+            "allOf"
+          ],
+          "report_calllogs": [
+            "allOf"
+          ],
+          "report_daily_statistics": [
+            "allOf"
+          ],
+          "report_queue_summary": [
+            "allOf"
+          ],
+          "report_ring_group_performance": [
+            "allOf"
+          ],
+          "report_speed_of_accept": [
+            "allOf"
+          ],
+          "report_user_statistics": [
+            "allOf"
+          ]
+        }
+      }
+    },
+    {
+      "version": "22.9.2",
+      "gitBookUrl": "https://openapi.gitbook.com/o/-Milm6kpClvXEV3eN1Iv/spec/22-9-2.json",
+      "sourceOfReference": "Download OpenAPI spec",
+      "file": "static/openapi/v22.9.2.json",
+      "gitBook": {
+        "sha256": "2db7a0bb1123cb20cf474e4cf693abfc5f07f8083bcbf9eea3b6c14e6f88debd",
+        "bytes": 5411436,
+        "openapi": "3.1.0",
+        "infoVersion": "22.9",
+        "operations": 709,
+        "schemas": 140
+      },
+      "repository": {
+        "sha256": "2db7a0bb1123cb20cf474e4cf693abfc5f07f8083bcbf9eea3b6c14e6f88debd",
+        "bytes": 5411436,
+        "openapi": "3.1.0",
+        "infoVersion": "22.9",
+        "operations": 709,
+        "schemas": 140
+      },
+      "byteIdentical": true,
+      "sameAsSupplied": true,
+      "changedTopLevelKeys": [],
+      "operations": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [],
+        "modified": {}
+      },
+      "schemas": {
+        "onlyInGitBook": [],
+        "onlyInRepository": [],
+        "modified": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+name: PR Build & Link Check
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-check:
+    runs-on: ubuntu-latest
+    # Explicitly no deployment secrets available to external/fork PRs
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Run deploy transaction & security tests
+        run: bash tests/test-sync-portsip-kb.sh
+
+      - name: Production build (enforces onBrokenLinks/onBrokenAnchors/onDuplicateRoutes=throw)
+        run: npm run build
+
+      - name: Verify build artifacts against frozen baseline
+        run: node scripts/verify-phase2.mjs
+
+      - name: Run verifier negative anti-swap self-tests
+        run: node tests/test-verify-phase2-negatives.mjs
+
+      - name: Run headless Chromium E2E smoke & continuous navigation regression
+        run: |
+          npx docusaurus serve --port 3088 --no-open &
+          SERVER_PID=$!
+          trap "kill ${SERVER_PID} 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            curl -sf http://localhost:3088/ >/dev/null && break
+            sleep 1
+          done
+          node scripts/e2e-phase2-browser.mjs

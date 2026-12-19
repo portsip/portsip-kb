@@ -1,0 +1,184 @@
+/* 1:1 Verified Homepage Styles matching https://docs.nats.io/ */
+
+.heroBanner {
+  padding: 5rem 0 4rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+  color: #ffffff;
+  background: linear-gradient(135deg, #27aae1 0%, #375c93 50%, #34a574 100%);
+}
+
+.heroLogo {
+  width: 100px;
+  height: 100px;
+  margin-bottom: 1.5rem;
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
+}
+
+.heroTitle {
+  font-size: 3rem;
+  font-weight: 700;
+  line-height: 1.25;
+  color: #ffffff;
+  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+  margin-bottom: 1rem;
+}
+
+.heroSubtitle {
+  font-size: 1.25rem;
+  font-weight: 300;
+  line-height: 1.6;
+  opacity: 0.95;
+  max-width: 700px;
+  margin: 0 auto 2rem;
+  color: #ffffff;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.primaryButton {
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.secondaryButton {
+  font-weight: 700;
+}
+
+.features {
+  padding: 4rem 0;
+  background: var(--ifm-background-surface-color);
+}
+
+.sectionHeader {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+.sectionHeader h2 {
+  font-size: 2.5rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+  color: var(--ifm-heading-color);
+}
+
+.sectionHeader p {
+  font-size: 1.2rem;
+  color: var(--ifm-color-emphasis-700);
+  margin-bottom: 0;
+}
+
+.docSection {
+  margin-bottom: 2rem;
+}
+
+.docSectionCard {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 2rem;
+  border-radius: 12px;
+  background: var(--ifm-card-background-color);
+  border: 1px solid var(--ifm-color-emphasis-200);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  text-decoration: none !important;
+  color: inherit !important;
+  transition: all 0.3s ease;
+}
+
+.docSectionCard:hover {
+  transform: translateY(-4px);
+  border-color: var(--card-accent);
+  box-shadow: 0 12px 24px color-mix(in srgb, var(--card-accent) 18%, transparent);
+}
+
+.docSectionIcon {
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
+  margin-bottom: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--card-accent) 12%, transparent);
+  color: var(--card-accent);
+  transition: background 0.3s ease, transform 0.3s ease;
+}
+
+.docSectionCard:hover .docSectionIcon {
+  background: color-mix(in srgb, var(--card-accent) 22%, transparent);
+  transform: scale(1.05);
+}
+
+.docSectionTitle {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--ifm-heading-color);
+  margin-bottom: 0.75rem;
+}
+
+.docSectionDescription {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--ifm-color-emphasis-700);
+  flex: 1;
+  margin-bottom: 1rem;
+}
+
+.docSectionArrow {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--card-accent);
+  display: inline-block;
+  transition: transform 0.2s ease;
+}
+
+.docSectionCard:hover .docSectionArrow {
+  transform: translateX(4px);
+}
+
+@media screen and (max-width: 996px) {
+  .heroBanner {
+    padding: 3rem 0;
+  }
+  .heroTitle {
+    font-size: 2.25rem;
+  }
+  .heroSubtitle {
+    font-size: 1.1rem;
+  }
+  .features {
+    padding: 3rem 0;
+  }
+  .sectionHeader h2 {
+    font-size: 2rem;
+  }
+  .sectionHeader p {
+    font-size: 1rem;
+  }
+  .docSectionCard {
+    padding: 1.5rem;
+  }
+}
+
+@media screen and (max-width: 576px) {
+  .heroBanner {
+    padding: 2.5rem 0;
+  }
+  .heroTitle {
+    font-size: 1.75rem;
+  }
+  .heroSubtitle {
+    font-size: 1rem;
+  }
+}

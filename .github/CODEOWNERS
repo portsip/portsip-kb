@@ -1,0 +1,7 @@
+# Default owners for site code, plugins, CI/CD, and Nginx deployment configs
+* @portsip/docs-maintainers
+
+# Documentation content and static media can be reviewed by documentation editors
+/docs/ @portsip/docs-editors
+/static/img/ @portsip/docs-editors
+/static/openapi/ @portsip/pbx-api-team

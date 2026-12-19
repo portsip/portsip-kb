@@ -1,0 +1,23 @@
+{
+  "version": "1.1",
+  "description": "Trusted redirect data table compiled into /etc/nginx/conf.d/portsip-kb-redirects.map by root-owned sync-portsip-kb during activation.",
+  "retiredApiPrefixRegex": "^/development-portsip/rest-apis/version-22[.][01](?:/|$)",
+  "retiredApiTarget": "/development-portsip/rest-apis",
+  "exactRedirects": [
+    {
+      "from": "/license-agreement/portsip-software-end-user-license-agreement",
+      "to": "/portsip-communications-solution/faq/portsip-software-end-user-license-agreement",
+      "reason": "Observed alias outside sitemap (GitBook 307 -> canonical FAQ doc)"
+    },
+    {
+      "from": "/license-agreement/portsip-sdk-license-agreement",
+      "to": "/portsip-communications-solution/faq/portsip-sdk-license-agreement",
+      "reason": "Observed alias outside sitemap (GitBook 307 -> canonical FAQ doc)"
+    },
+    {
+      "from": "/apps-guides/portsip-one-app/portsip-one-desktop-app",
+      "to": "/apps-guides/portsip-one-desktop-app",
+      "reason": "Observed nested alias (GitBook 307 -> canonical Desktop App URL)"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+# Generated reference Nginx 301 Redirect Map for PortSIP Knowledge Base
+# In production, sync-portsip-kb validates deploy/redirects.json and renders
+# this map from a trusted root template before running nginx -t.
+
+map $uri $portsip_active_release {
+    default "initial-seed";
+}
+
+map $uri $portsip_redirect_target {
+    default "";
+
+    # Retired REST API v22.0 and v22.1 (656 legacy paths; safe for future v22.10)
+    ~^/development-portsip/rest-apis/version-22[.][01](?:/|$) /development-portsip/rest-apis;
+
+    # Observed aliases outside sitemap / nested legacy aliases
+    /license-agreement/portsip-software-end-user-license-agreement /portsip-communications-solution/faq/portsip-software-end-user-license-agreement;
+    /license-agreement/portsip-sdk-license-agreement /portsip-communications-solution/faq/portsip-sdk-license-agreement;
+    /apps-guides/portsip-one-app/portsip-one-desktop-app /apps-guides/portsip-one-desktop-app;
+}
