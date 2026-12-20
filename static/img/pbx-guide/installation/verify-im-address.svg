@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 216" width="680" height="216" role="img" aria-labelledby="title">
+  <title id="title">Check the server IP address after the IM service starts</title>
+  <rect x="1" y="1" width="678" height="214" rx="14" fill="#f5f9ff" stroke="#ccdced"/>
+  <g font-family="system-ui, sans-serif" fill="#19334f">
+    <text x="28" y="39" font-size="17" font-weight="600">Servers</text>
+    <path d="m110 27 6 6-6 6" fill="none" stroke="#53708c" stroke-width="2"/>
+    <text x="134" y="39" font-size="17" font-weight="600">IM Servers</text>
+    <rect x="24" y="60" width="632" height="92" rx="9" fill="white" stroke="#ccdced"/>
+    <g font-size="15" fill="#54677b">
+      <text x="44" y="88">Server</text>
+      <text x="358" y="88">IP address (example)</text>
+    </g>
+    <text x="44" y="129" font-size="20" font-weight="600">Default IM server</text>
+    <rect x="345" y="98" width="284" height="42" rx="6" fill="#e5f7f0"/>
+    <text x="358" y="126" font-family="monospace" font-size="20" fill="#09654e">192.168.1.25</text>
+    <path d="m590 118 7 7 13-14" stroke="#09654e" stroke-width="3" fill="none"/>
+    <text x="28" y="188" font-size="17">Confirm that the address matches the host running your IM service.</text>
+  </g>
+</svg>

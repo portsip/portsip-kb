@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 224" width="680" height="224" role="img" aria-labelledby="title">
+  <title id="title">Generate a token for the default IM server</title>
+  <rect x="1" y="1" width="678" height="222" rx="14" fill="#f5f9ff" stroke="#ccdced"/>
+  <g font-family="system-ui, sans-serif" fill="#19334f">
+    <text x="28" y="39" font-size="17" font-weight="600">Servers</text>
+    <path d="m110 27 6 6-6 6" fill="none" stroke="#53708c" stroke-width="2"/>
+    <text x="134" y="39" font-size="17" font-weight="600">IM Servers</text>
+    <rect x="24" y="62" width="632" height="80" rx="9" fill="white" stroke="#ccdced"/>
+    <circle cx="54" cy="102" r="10" stroke="#185ac4" stroke-width="2" fill="none"/>
+    <circle cx="54" cy="102" r="5" fill="#185ac4"/>
+    <text x="80" y="109" font-size="20" font-weight="600">Default IM server</text>
+    <rect x="433" y="79" width="204" height="46" rx="7" fill="#185ac4"/>
+    <text x="535" y="108" text-anchor="middle" fill="white" font-size="18" font-weight="600">Generate Token</text>
+    <path d="M37 178v-6a7 7 0 0 1 14 0v6m-17 0h20v16H34z" fill="none" stroke="#185ac4" stroke-width="2.5"/>
+    <text x="69" y="187" font-size="17">Keep the token private. You will need it to start the container.</text>
+  </g>
+</svg>

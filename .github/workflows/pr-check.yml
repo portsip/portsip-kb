@@ -1,8 +1,19 @@
-name: PR Build & Link Check
+name: Documentation CI
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      release_target:
+        type: string
+        default: ''
+    outputs:
+      release_id:
+        value: ${{ jobs.build-check.outputs.release_id }}
 
 permissions:
   contents: read
@@ -10,42 +21,117 @@ permissions:
 jobs:
   build-check:
     runs-on: ubuntu-latest
-    # Explicitly no deployment secrets available to external/fork PRs
+    timeout-minutes: 25
+    outputs:
+      release_id: ${{ steps.meta.outputs.release_id }}
+    env:
+      SITE_URL: ${{ inputs.release_target == 'production' && 'https://support.portsip.com' || 'https://docs.portsip.com' }}
+    defaults:
+      run:
+        shell: bash
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
+      - name: Install locked dependencies
         run: npm ci
 
-      - name: TypeScript typecheck
+      - name: Check publication safeguards
+        run: node tests/test-publishing-guards.mjs
+
+      - name: TypeScript
         run: npm run typecheck
 
-      - name: Run deploy transaction & security tests
-        run: bash tests/test-sync-portsip-kb.sh
+      - name: Linux transactions T1-T36 including native symlink T18c and FIFO T18d
+        run: |
+          log="$RUNNER_TEMP/transactions.log"
+          bash tests/test-sync-portsip-kb.sh | tee "$log"
+          for i in {1..36}; do grep -q "^PASS T$i:" "$log"; done
+          grep -Fq 'real POSIX symlinks & FIFOs rejected via dir_fd' "$log"
+          echo 'Linux T1-T36 passed including native T18c and T18d.' >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Production build (enforces onBrokenLinks/onBrokenAnchors/onDuplicateRoutes=throw)
+      - name: Build with strict link, anchor and route checks
         run: npm run build
 
-      - name: Verify build artifacts against frozen baseline
+      - name: Verify 1096 routes, 709 operations, 7 versions and 6 pilot documents
         run: node scripts/verify-phase2.mjs
 
-      - name: Run verifier negative anti-swap self-tests
+      - name: Run verifier controls N0-N3
         run: node tests/test-verify-phase2-negatives.mjs
 
-      - name: Run headless Chromium E2E smoke & continuous navigation regression
+      - name: Test Chromium deep links, navigation, refresh and pilot documents
+        timeout-minutes: 10
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3088
         run: |
-          npx docusaurus serve --port 3088 --no-open &
-          SERVER_PID=$!
-          trap "kill ${SERVER_PID} 2>/dev/null || true" EXIT
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:3088/ >/dev/null && break
-            sleep 1
-          done
+          ./node_modules/.bin/docusaurus serve --host 127.0.0.1 --port 3088 --no-open &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused --max-time 5 "$E2E_BASE_URL/" -o /dev/null
           node scripts/e2e-phase2-browser.mjs
+
+      - name: Assemble release bundle with full-bundle SHA256SUMS
+        id: meta
+        env:
+          COMMIT_SHA: ${{ github.sha }}
+          GIT_REF: ${{ github.ref }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          RELEASE_ID="$(date -u +%Y%m%d-%H%M%S)-${COMMIT_SHA::7}"
+          echo "release_id=${RELEASE_ID}" >> "$GITHUB_OUTPUT"
+          mkdir release-bundle
+          cp -a build release-bundle/build
+          cp deploy/redirects.json release-bundle/redirects.json
+          RELEASE_ID="${RELEASE_ID}" node -e '
+            const fs = require("fs");
+            const meta = {
+              releaseId: process.env.RELEASE_ID,
+              commit: process.env.COMMIT_SHA,
+              ref: process.env.GIT_REF,
+              siteUrl: process.env.SITE_URL,
+              builtAt: new Date().toISOString(),
+              actor: process.env.ACTOR,
+            };
+            fs.writeFileSync("release-bundle/RELEASE_META.json", JSON.stringify(meta, null, 2) + "\n");
+          '
+          # Cover 100% of files in release-bundle (space-safe, excludes only root SHA256SUMS)
+          python3 - <<'PY'
+          import hashlib, os
+          root_dir = "release-bundle"
+          files = []
+          for r, _, fns in os.walk(root_dir, followlinks=False):
+              for fn in fns:
+                  full = os.path.join(r, fn)
+                  rel = os.path.relpath(full, root_dir).replace("\\", "/")
+                  if rel == "SHA256SUMS":
+                      continue
+                  files.append((rel, full))
+          files.sort(key=lambda x: x[0])
+          with open(os.path.join(root_dir, "SHA256SUMS"), "w", encoding="utf-8", newline="\n") as out:
+              for rel, full in files:
+                  h = hashlib.sha256()
+                  with open(full, "rb") as fp:
+                      for chunk in iter(lambda: fp.read(65536), b""):
+                          h.update(chunk)
+                  out.write(f"{h.hexdigest()}  {rel}\n")
+          PY
+          (cd release-bundle && sha256sum --check --strict --quiet SHA256SUMS)
+
+      # Direct CI runs test packaging locally. Only a release call exports the bundle.
+      - name: Transfer verified bundle to the release job
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.release_target == 'staging' || inputs.release_target == 'production')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bundle-${{ steps.meta.outputs.release_id }}
+          path: release-bundle/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1

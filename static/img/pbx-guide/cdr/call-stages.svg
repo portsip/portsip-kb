@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 258" width="680" height="258" role="img" aria-labelledby="title">
+  <title id="title">A single call detail record includes all stages of a transferred call</title>
+  <rect x="1" y="1" width="678" height="256" rx="14" fill="#f5f9ff" stroke="#ccdced"/>
+  <g font-family="system-ui, sans-serif" fill="#19334f">
+    <text x="28" y="42" font-size="22" font-weight="600">One call detail record</text>
+    <text x="28" y="72" font-size="17">Double-click the call to review its stages.</text>
+    <path d="M46 112V223" stroke="#b1c9ed" stroke-width="3"/>
+    <circle cx="46" cy="113" r="8" fill="#185ac4"/>
+    <circle cx="46" cy="166" r="8" fill="#185ac4"/>
+    <circle cx="46" cy="219" r="8" fill="#11805e"/>
+    <g font-weight="600" font-size="18">
+      <text x="72" y="119">IVR</text>
+      <text x="72" y="172">Queue</text>
+      <text x="72" y="225">Agent</text>
+    </g>
+    <g font-size="17">
+      <text x="198" y="119">The caller selects an option with DTMF.</text>
+      <text x="198" y="172">The call waits for an available agent.</text>
+      <text x="198" y="225">An agent answers the call.</text>
+    </g>
+  </g>
+</svg>

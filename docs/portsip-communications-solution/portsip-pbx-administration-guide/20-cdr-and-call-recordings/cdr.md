@@ -92,4 +92,4 @@ For example, consider the following call flow:
 All stages of the call are recorded and displayed within a single CDR.
 
 
-![](/img/pbx-guide/cdr/cdr-3.png)
+![A single CDR groups the IVR, queue and agent stages of a call](/img/pbx-guide/cdr/call-stages.svg)

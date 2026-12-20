@@ -1,6 +1,6 @@
-# Debian 13 (Trixie) + Nginx Setup Runbook for `portsip-kb` (Phase 2.3)
+# Debian 13 (Trixie) + Nginx Setup Runbook for `portsip-kb` (Phase 2.4)
 
-This runbook configures a privilege-separated Debian 13 server for `docs.portsip.com` (staging) and `support.portsip.com` (production) with GitHub Actions SSH auto-deployment, transactional activation, and verified rollback.
+This runbook configures a privilege-separated Debian 13 server for `docs.portsip.com` (staging) and `support.portsip.com` (production) with manually authorized GitHub Actions deployment, transactional activation, and verified rollback.
 
 ## 1. Install Required Packages
 
@@ -46,9 +46,10 @@ sudo chmod 750 /var/www/portsip-kb/repo /var/www/portsip-kb/builder-staging
    # Use the exact hostname/IP. For a non-default port, use [<DEPLOY_HOST>]:<DEPLOY_PORT>.
    echo "<DEPLOY_HOST> $(cat /etc/ssh/ssh_host_ed25519_key.pub)"
    ```
-4. Add to **GitHub → Settings → Environments (`production`) → Secrets & Variables**:
-   - Secrets: `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER` (`docs-deploy`), `DEPLOY_SSH_KEY` (private key), `DEPLOY_HOST_KEY` (pinned host key line from step 3).
-   - Variable: `SITE_URL` (`https://docs.portsip.com` during staging; update to `https://support.portsip.com` during Phase 5 cutover).
+4. Configure the protected GitHub environment for the approved destination. Restrict deployments to `main` and require a reviewer. Use `staging` for `https://docs.portsip.com` and `production` for `https://support.portsip.com`. Configure distinct credentials in each environment. Store `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER` (`docs-deploy`), `DEPLOY_SSH_KEY` (private key) and `DEPLOY_HOST_KEY` (pinned line from step 3) as environment secrets.
+5. Leave repository Actions variables `PORTSIP_DEPLOY_ENABLED` and `PORTSIP_DEPLOY_TARGET` unset during CI-only work. Pushes and pull requests cannot start the release workflow. The build URL is derived from the selected environment.
+6. Only during an authorized release window, set the repository variable `PORTSIP_DEPLOY_TARGET` to the approved environment name and `PORTSIP_DEPLOY_ENABLED` to `true`. In Actions, choose **Deploy verified documentation**, select `main` and the matching environment, and confirm publication. Check the commit and environment before approval. Clear the enable flag after the run, including on failure. Separately cancel any pending release if authorization changes.
+7. The release reuses the Linux checks without passing secrets. A separate runner retrieves the verified bundle from the same run and checks the checksums, commit, ref, site URL and release ID before using SSH. A skipped job never establishes a successful release.
 
 ## 4. Install Root-Owned Script, Server Config & Restricted Sudoers
 
@@ -82,14 +83,14 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## 6. Validate the release path and run the staging drill
 
-Scan Markdown, screenshots, links and JSON samples for secrets and personal data before making the repository public. Set up the GitHub environment before the first push to `main`, which starts deployment. For private repositories, give the builder read access if using manual builds.
+Scan Markdown, screenshots, links and JSON samples for secrets and personal data before making the repository public. Complete the release controls in section 3 before an authorized staging drill. For private repositories, give the builder read access if using manual builds.
 
-Run `bash tests/test-sync-portsip-kb.sh` in a trusted Linux checkout. Require T1–T36 to pass, including native symlink and FIFO cases T18c and T18d. Windows skips those two checks. Both Actions workflows run the suite. Manual builds must also pass `node scripts/verify-phase2.mjs` before packaging.
+Run `bash tests/test-sync-portsip-kb.sh` in a trusted Linux checkout. Require T1–T36 to pass, including native symlink and FIFO cases T18c and T18d. Windows skips those two checks. The release workflow calls the same CI suite. Manual builds must also pass `node scripts/verify-phase2.mjs` before packaging.
 
 The first deployment accepts a regular seed map or no map. Keep the release history scoped to one site URL. Prepare a separate same-domain production baseline for cutover. Changing only `HEALTHCHECK_HOST` leaves incompatible staging releases.
 
 1. Establish healthy release A via GitHub Actions or `sudo /usr/local/bin/sync-portsip-kb deploy https://docs.portsip.com`. Expect current A and no previous release.
-2. Auto-deploy B through GitHub Actions. Expect current B, previous A and the map from B. Confirm that a hashed asset unique to A still loads and that concurrent switches serialize on the shared lock.
+2. After a second approved revision passes CI, dispatch the automated release of B to staging. This verifies the release pipeline. A push-triggered staging drill requires separate authorization and a reviewed trigger change. Expect current B, previous A and the map from B. Confirm that a hashed asset unique to A still loads and that concurrent switches serialize on the shared lock.
 3. Run `sudo /usr/local/bin/sync-portsip-kb rollback` once. Expect current A, previous B and the map from A. Check the pilot pages again.
 4. At each step record the commit, workflow run when applicable, status, map target and release probe. Confirm that `X-PortSIP-Release` matches the JSON `releaseId` and `siteUrl` equals `https://docs.portsip.com`.
 

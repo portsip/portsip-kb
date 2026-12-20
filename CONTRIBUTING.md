@@ -1,29 +1,38 @@
-# Contributing to PortSIP Knowledge Base (`portsip/portsip-kb`)
+# Contributing to PortSIP documentation
 
-Welcome! This repository hosts the official PortSIP documentation built with **Docusaurus v3**.
+Start with the [local preview](README.md#preview-locally). Create a branch from `main` and open a pull request with the URLs you changed and the checks you ran. Use synthetic data in examples and attach only sanitized screenshots.
 
-## Prerequisites
+## Writing and migration
 
-- **Node.js 22+ LTS**
-- **Git**
-- **VS Code** (recommended — open this folder and accept the recommended extensions in `.vscode/extensions.json`)
+- Keep the existing `slug` and sidebar IDs. The homepage owns `/`. The seven version roots belong to Scalar. Use `.md` for Markdown and `.mdx` for React components such as tabs.
+- Quote titles containing a colon. Generated frontmatter uses `js-yaml`. Keep the strict link, anchor and duplicate-route checks enabled.
+- Put local figures in `static/img/<section>/` with descriptive alt text. Review screenshots, URLs, JSON, code blocks and query strings for credentials and customer data. Never include real tokens, private keys, or identifiable call details.
+- Keep the frozen URL inventory and the versioned OpenAPI inputs separate from generated mappings. Preserve the distinction between v22.9 and v22.9.2. Include independent test expectations for new mapping rules.
+- Ordinary writing needs no GitBook checkout. Maintainers regenerating the six pilot pages can set `PORTSIP_GITBOOK_ROOT` to a read-only checkout and run `node scripts/migrate-pilot.mjs`. This overwrites pilot pages. Review the diff, including the public diagrams substituted by the converter.
 
-## Local Preview in 3 Steps
+## Reproduce CI
+
+Use Node.js 22, npm, Bash, Python 3 and Chrome or Chromium. Start with a clean checkout and run the following from the repository root.
 
 ```bash
-git clone https://github.com/portsip/portsip-kb.git
-cd portsip-kb
-npm install
-npm start
+npm ci
+node tests/test-publishing-guards.mjs
+npm run typecheck
+bash tests/test-sync-portsip-kb.sh
+npm run build
+node scripts/verify-phase2.mjs
+node tests/test-verify-phase2-negatives.mjs
+npm run serve -- --host 127.0.0.1 --port 3088 --no-open
 ```
 
-Your browser will open `http://localhost:3000/` with live hot-reload.
+Keep the preview running. In a second Bash terminal, run the browser suite.
 
-## Authoring Rules
+```bash
+E2E_BASE_URL=http://127.0.0.1:3088 node scripts/e2e-phase2-browser.mjs
+```
 
-1. **Preserve Existing URLs**: Never change a document's Frontmatter `slug:` unless approved — legacy URLs must stay intact for customers and search engines.
-2. **YAML Frontmatter**: Quote titles that contain colons (e.g., `title: "Backup and Restore: An Essential Guide"`).
-3. **Images**: Place screenshots under `static/img/<section>/` using lowercase hyphenated filenames (no spaces or parentheses) and keep image files compressed (< 500 KB).
-4. **OpenAPI Specs**: Place official OpenAPI 3.1 JSON files in `static/openapi/vXX.X.json`.
-5. **Security (Public Repo)**: Never commit API tokens, passwords, private keys, internal IPs, or customer phone numbers/emails.
-6. **Verify Before PR**: Run `npm run typecheck && npm run build` locally to catch broken links, broken anchors, or duplicate routes before opening a Pull Request.
+Set `CHROME_PATH` if auto-detection fails. On Windows, Git Bash may need `export MSYS=winsymlinks:lnk` for the transaction tests. Linux CI requires real symlink and FIFO rejection in T18c and T18d. A Windows skip cannot satisfy that gate.
+
+## Release boundary
+
+Pull requests and pushes run checks with read-only repository permissions. Do not add deployment credentials to CI. Keep release secrets in the corresponding protected GitHub environment. Website publication requires separate authorization and the [release procedure](deploy/DEBIAN13_SETUP.md).

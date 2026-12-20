@@ -1,0 +1,99 @@
+// Regression checks for the release boundary and previously exposed examples.
+// These checks complement manual review of new screenshots and specification examples.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import yaml from 'js-yaml';
+import { transformGitbookMarkdown } from '../scripts/lib/gitbook-transform.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+const ciText = read('.github/workflows/pr-check.yml');
+const ci = yaml.load(ciText);
+const release = yaml.load(read('.github/workflows/deploy-prod.yml'));
+assert.deepEqual(ci.on.push.branches, ['main']);
+assert.deepEqual(ci.on.pull_request.branches, ['main']);
+assert.deepEqual(ci.permissions, { contents: 'read' });
+assert.doesNotMatch(ciText, /\bsecrets[.[]|^\s*(?:environment|secrets):/im);
+assert.equal(ci.jobs['build-check'].steps.find(step => step.uses?.startsWith('actions/checkout@')).with['persist-credentials'], false);
+assert.deepEqual(Object.keys(release.on), ['workflow_dispatch']);
+assert.equal(release.on.workflow_dispatch.inputs.confirm.default, false);
+assert.deepEqual(release.concurrency, { group: 'portsip-kb-deploy', 'cancel-in-progress': false });
+assert.deepEqual(Object.keys(release.jobs).sort(), ['deploy', 'verify']);
+const { verify, deploy } = release.jobs;
+assert.equal(verify.uses, './.github/workflows/pr-check.yml');
+assert.equal(verify.secrets, undefined);
+assert.equal(deploy.needs, 'verify');
+assert.equal(deploy.environment, '${{ inputs.target }}');
+assert.ok(deploy.if.includes("needs.verify.result == 'success'"));
+const gate = verify.if.trim().split(/\s+&&\s+/);
+assert.deepEqual(gate, [
+  "github.event_name == 'workflow_dispatch'",
+  "github.ref == 'refs/heads/main'",
+  "inputs.confirm == true",
+  "vars.PORTSIP_DEPLOY_ENABLED == 'true'",
+  "(inputs.target == 'staging' || inputs.target == 'production')",
+  "vars.PORTSIP_DEPLOY_TARGET == inputs.target",
+]);
+console.log('PASS: CI isolation and manual release controls');
+
+const blockedImages = new Set([
+  '7c5a82ac8c8430ab61a17375a297e338024b059bbcf3bfc108764fc0409f4a3f',
+  'f62bde73be0667b98655bc70d3794e777bf0c99c40dc49fc9fe95ecb33a549df',
+  '3322b34667fb166a414e998f60cce3b54a574aa00b7071d31b28d126bb9be00d',
+]);
+const unsafe = /(?:-----BEGIN (?:\w+ )*PRIVATE KEY-----|(?:gh[pousr]_|github_pat_)[a-zA-Z0-9_]{20,}|(?:^|\s)-t\s+["']?[a-zA-Z0-9+/_=-]{24,}|[?&](?:access_token|token|api_key)=[a-zA-Z0-9+/_=-]{24,}|"(?:(?:access|refresh)_token|password)"\s*:\s*"[a-zA-Z0-9+/_=-]{28,}")/im;
+const oldImage = /(?:im_server_update_address(?:_new_token)?|cdr-3)\.png/i;
+const fixture = 'z'.repeat(48);
+assert.ok(unsafe.test(`-t ${fixture}`));
+assert.ok(unsafe.test(`{"access_token":"${fixture}"}`));
+for (const dir of ['docs', 'static/img', 'audit']) {
+  for (const rel of fs.readdirSync(path.join(root, dir), { recursive: true })) {
+    const file = path.join(dir, rel);
+    const abs = path.join(root, file);
+    if (!fs.statSync(abs).isFile()) continue;
+    assert.ok(!oldImage.test(file), `Restricted image in ${file}`);
+    if (dir === 'static/img') {
+      const digest = createHash('sha256').update(fs.readFileSync(abs)).digest('hex');
+      assert.ok(!blockedImages.has(digest), `Restricted image content in ${file}`);
+    }
+    if (/\.(mdx?|html|svg|json)$/i.test(file)) {
+      const data = read(file);
+      assert.ok(!unsafe.test(data) && !oldImage.test(data), `Review public example in ${file}`);
+    }
+  }
+}
+
+const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'portsip-public-'));
+try {
+  const legacy = path.join(temp, '.gitbook', 'assets');
+  const images = path.join(temp, 'img');
+  fs.mkdirSync(legacy, { recursive: true });
+  const cases = [
+    ['im_server_update_address_new_token.png', 'installation/generate-im-token.svg'],
+    ['im_server_update_address.png', 'installation/verify-im-address.svg'],
+    ['cdr-3.png', 'cdr/call-stages.svg'],
+  ];
+  for (const [oldName, newName] of cases) {
+    fs.writeFileSync(path.join(legacy, oldName), 'fixture');
+    const target = path.join(images, 'pbx-guide', newName);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(path.join(root, 'static/img/pbx-guide', newName), target);
+    const result = transformGitbookMarkdown({
+      rawContent: `-t ${fixture}\n\n<figure><img src=".gitbook/assets/${oldName}" alt=""></figure>`,
+      sourceAbsPath: path.join(temp, 'install-im-service.md'),
+      sourceRepoRoot: temp, staticImgDir: images,
+      title: 'Install IM Service', slug: '/install-im-service',
+    });
+    assert.ok(!result.output.includes(fixture) && result.output.includes('IM_TOKEN'));
+    assert.ok(result.output.includes(newName) && !oldImage.test(result.output));
+    assert.equal(result.copiedImages.length, 0);
+  }
+  assert.ok(!fs.readdirSync(images, { recursive: true }).some(file => oldImage.test(file)));
+} finally {
+  fs.rmSync(temp, { recursive: true, force: true });
+}
+console.log('PASS: publication examples and synthetic re-import controls');

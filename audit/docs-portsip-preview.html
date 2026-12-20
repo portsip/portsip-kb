@@ -1113,8 +1113,8 @@
           { name: 'password', type: 'string', req: true, desc: 'Account password' },
           { name: 'domain', type: 'string', req: false, desc: 'Tenant domain' },
         ],
-        body: `{\n  "username": "admin",\n  "password": "••••••••",\n  "domain": "pbx.portsip.com"\n}`,
-        response: `{\n  "access_token": "NGMZZGRMZMQTNJG4YS0ZMJY3LWI1MTUTNWZJYTDIZDA4ODAY",\n  "expires_in": 3600,\n  "refresh_token": "NTU4Y2UXODATYJYZZC01OGI3LTKZMTATZGQ5ZGM1ODCZMDDM",\n  "token_type": "Bearer"\n}`
+        body: `{\n  "username": "admin",\n  "password": "YOUR_PASSWORD",\n  "domain": "pbx.portsip.com"\n}`,
+        response: `{\n  "access_token": "YOUR_ACCESS_TOKEN",\n  "expires_in": 3600,\n  "refresh_token": "YOUR_REFRESH_TOKEN",\n  "token_type": "Bearer"\n}`
       },
       {
         id: 'cdrs', tag: 'CDR & Recordings', method: 'GET', path: '/api/cdrs',

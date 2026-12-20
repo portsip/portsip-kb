@@ -1,138 +1,70 @@
-name: Build & Deploy to Debian 13 (portsip.com)
+name: Deploy verified documentation
 
+# Phase 2.4 keeps all pushes and PRs disconnected from the release environment.
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
     inputs:
-      site_url:
-        description: 'Optional override for canonical SITE_URL (defaults to repository variable SITE_URL)'
-        required: false
+      target:
+        description: Approved environment
+        required: true
         type: choice
-        options:
-          - ''
-          - 'https://docs.portsip.com'
-          - 'https://support.portsip.com'
-
-# Prevent concurrent pushes from racing on release activation
-concurrency:
-  group: portsip-kb-deploy
-  cancel-in-progress: false
+        options: [staging, production]
+      confirm:
+        description: I am authorized to publish this revision to the selected website
+        required: true
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: portsip-kb-deploy
+  cancel-in-progress: false
+
 jobs:
-  build-and-deploy:
-    if: github.ref == 'refs/heads/main'
+  verify:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' &&
+      inputs.confirm == true &&
+      vars.PORTSIP_DEPLOY_ENABLED == 'true' &&
+      (inputs.target == 'staging' || inputs.target == 'production') &&
+      vars.PORTSIP_DEPLOY_TARGET == inputs.target
+    uses: ./.github/workflows/pr-check.yml
+    with:
+      release_target: ${{ inputs.target }}
+
+  deploy:
+    needs: verify
+    if: needs.verify.result == 'success' && needs.verify.outputs.release_id != ''
     runs-on: ubuntu-latest
-    environment: production
+    timeout-minutes: 15
+    environment: ${{ inputs.target }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Download only the bundle verified in this run
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          node-version: 22
-          cache: npm
+          name: bundle-${{ needs.verify.outputs.release_id }}
+          path: release-bundle
 
-      - name: Install dependencies
-        run: npm ci
-
-      - name: TypeScript typecheck
-        run: npm run typecheck
-
-      - name: Run deploy transaction & security tests
-        run: bash tests/test-sync-portsip-kb.sh
-
-      - name: Resolve target SITE_URL
-        id: target
+      - name: Check transfer integrity and target before accessing SSH secrets
+        working-directory: release-bundle
         env:
-          INPUT_SITE_URL: ${{ inputs.site_url }}
-          VAR_SITE_URL: ${{ vars.SITE_URL }}
+          RELEASE_ID: ${{ needs.verify.outputs.release_id }}
+          SITE_URL: ${{ inputs.target == 'production' && 'https://support.portsip.com' || 'https://docs.portsip.com' }}
         run: |
-          RESOLVED="${INPUT_SITE_URL:-${VAR_SITE_URL:-https://docs.portsip.com}}"
-          case "${RESOLVED}" in
-            https://docs.portsip.com|https://support.portsip.com) ;;
-            *) echo "Invalid SITE_URL: ${RESOLVED}" >&2; exit 1 ;;
-          esac
-          echo "site_url=${RESOLVED}" >> "$GITHUB_OUTPUT"
-
-      - name: Build static site
-        env:
-          SITE_URL: ${{ steps.target.outputs.site_url }}
-        run: npm run build
-
-      - name: Verify build artifacts against frozen baseline
-        run: node scripts/verify-phase2.mjs
-
-      - name: Run verifier negative anti-swap self-tests
-        run: node tests/test-verify-phase2-negatives.mjs
-
-      - name: Run headless Chromium E2E smoke & continuous navigation regression
-        run: |
-          npx docusaurus serve --port 3088 --no-open &
-          SERVER_PID=$!
-          trap "kill ${SERVER_PID} 2>/dev/null || true" EXIT
-          for i in $(seq 1 30); do
-            curl -sf http://localhost:3088/ >/dev/null && break
-            sleep 1
-          done
-          node scripts/e2e-phase2-browser.mjs
-
-      - name: Assemble release bundle with full-bundle SHA256SUMS
-        id: meta
-        env:
-          SITE_URL: ${{ steps.target.outputs.site_url }}
-          COMMIT_SHA: ${{ github.sha }}
-          GIT_REF: ${{ github.ref }}
-          ACTOR: ${{ github.actor }}
-        run: |
-          RELEASE_ID="$(date -u +%Y%m%d-%H%M%S)-${COMMIT_SHA::7}"
-          echo "release_id=${RELEASE_ID}" >> "$GITHUB_OUTPUT"
-          mkdir -p release-bundle
-          cp -a build release-bundle/build
-          cp deploy/redirects.json release-bundle/redirects.json
-          RELEASE_ID="${RELEASE_ID}" node -e '
-            const fs = require("fs");
-            const meta = {
-              releaseId: process.env.RELEASE_ID,
-              commit: process.env.COMMIT_SHA,
-              ref: process.env.GIT_REF,
-              siteUrl: process.env.SITE_URL,
-              builtAt: new Date().toISOString(),
-              actor: process.env.ACTOR,
-            };
-            fs.writeFileSync("release-bundle/RELEASE_META.json", JSON.stringify(meta, null, 2) + "\n");
-          '
-          # Cover 100% of files in release-bundle (space-safe, excludes only root SHA256SUMS)
-          python3 - <<'PY'
-          import hashlib, os
-          root_dir = "release-bundle"
-          files = []
-          for r, _, fns in os.walk(root_dir, followlinks=False):
-              for fn in fns:
-                  full = os.path.join(r, fn)
-                  rel = os.path.relpath(full, root_dir).replace("\\", "/")
-                  if rel == "SHA256SUMS":
-                      continue
-                  files.append((rel, full))
-          files.sort(key=lambda x: x[0])
-          with open(os.path.join(root_dir, "SHA256SUMS"), "w", encoding="utf-8", newline="\n") as out:
-              for rel, full in files:
-                  h = hashlib.sha256()
-                  with open(full, "rb") as fp:
-                      for chunk in iter(lambda: fp.read(65536), b""):
-                          h.update(chunk)
-                  out.write(f"{h.hexdigest()}  {rel}\n")
-          PY
+          [[ "$RELEASE_ID" =~ ^[0-9]{8}-[0-9]{6}-[a-f0-9]{7}$ ]]
+          sha256sum --check --strict --quiet SHA256SUMS
+          jq -e '.releaseId == env.RELEASE_ID and .siteUrl == env.SITE_URL and .commit == env.GITHUB_SHA and .ref == "refs/heads/main"' RELEASE_META.json
 
       - name: Setup SSH key with pinned host key (no runtime ssh-keyscan)
         env:
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
         run: |
+          : "${DEPLOY_SSH_KEY:?Missing SSH key}" "${DEPLOY_HOST_KEY:?Missing host key}"
+          umask 077
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
@@ -145,7 +77,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          RELEASE_ID: ${{ steps.meta.outputs.release_id }}
+          RELEASE_ID: ${{ needs.verify.outputs.release_id }}
         run: |
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "mkdir -p /var/www/portsip-kb/incoming/${RELEASE_ID}"
@@ -159,7 +91,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          RELEASE_ID: ${{ steps.meta.outputs.release_id }}
+          RELEASE_ID: ${{ needs.verify.outputs.release_id }}
         run: |
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "sudo /usr/local/bin/sync-portsip-kb activate ${RELEASE_ID}"

@@ -43,10 +43,10 @@ Follow the steps below to install the **PortSIP Instant Messaging (IM) Server** 
 2. Navigate to **Servers > IM Servers**.
 3. Select the **default IM server**.
 4. Click **Generate Token**.
-5. Copy and securely store the generated token. This token will be required when starting the IM service container.
+5. Save the generated token securely. In Bash, run `read -rs -p "IM token: " IM_TOKEN` and paste the token when prompted. Run `unset IM_TOKEN` after starting the container. This token will be required when starting the IM service container.
 
 
-![](/img/pbx-guide/installation/im_server_update_address_new_token.png)
+![Select the default IM server and generate a token](/img/pbx-guide/installation/generate-im-token.svg)
 
 
 ***
@@ -71,12 +71,12 @@ Follow these steps to create and start the IM service Docker container.
     sudo /bin/sh im_ctl.sh run \
       -p /var/lib/portsip/ \
       -i portsip/pbx:22 \
-      -t OWMWYWJKZJYTMWM2NI0ZNZJMLWJJZDKTMGVMZDYXNZU1NWI1
+      -t "${IM_TOKEN:?Set IM_TOKEN first}"
     ```
 3. Once the container starts successfully, the **PortSIP PBX Web Portal** will display the IM server IP address under **Servers > IM Servers**, indicating that the IM service is running correctly.
 
 
-![](/img/pbx-guide/installation/im_server_update_address.png)
+![Verify the IM server address in the PBX web portal after startup](/img/pbx-guide/installation/verify-im-address.svg)
 
 
 ***
@@ -107,7 +107,7 @@ The following specifications are suitable for supporting **up to 50,000 concurre
 * **Disk**: High I/O performance required (SSD recommended, minimum 256 GB)
 * **Network Bandwidth**: 1 Gbps or higher, especially for high message and file transfer volumes
 * **Static Private IP**: Required, for example: `192.168.1.25`
-* **Static Public IP**: Required for internet-facing deployments, for example: `104.18.36.110`
+* **Static Public IP**: Required for internet-facing deployments, for example: `198.51.100.25`
 * **Port:** TCP 8887
 
 ***
@@ -127,10 +127,10 @@ For this guide, the following environment is assumed:
 
 * **PBX Server**
   * Static private IP: `192.168.1.20`
-  * Static public IP: `104.18.36.119`
+  * Static public IP: `198.51.100.20`
 * **IM Server**
   * Static private IP: `192.168.1.25`
-  * Static public IP: `104.18.36.110`
+  * Static public IP: `198.51.100.25`
 
 ***
 
@@ -140,7 +140,7 @@ The following tasks **must be completed before installing the IM server**:
 
 * Ensure the system date and time are correctly synchronized.
 * Assign a **static private IP address** (example: `192.168.1.25`).
-* Assign or route a **static public IP address** (example: `104.18.36.110`).
+* Assign or route a **static public IP address** (example: `198.51.100.25`).
 * Install all available system updates and service packs.
 * **Do not install PostgreSQL** on this server.
 * Disable all power-saving features (set the system to **High Performance** mode).
@@ -226,10 +226,10 @@ If the PBX and IM server are hosted on **AWS, Azure, or Google Cloud**:
 2. Navigate to **Servers > IM Servers**.
 3. Select the **default IM server**.
 4. Click **Generate Token**.
-5. Copy and securely store the generated token.
+5. Save the generated token securely. In Bash, run `read -rs -p "IM token: " IM_TOKEN` and paste the token when prompted. Run `unset IM_TOKEN` after starting the container.
 
 
-![](/img/pbx-guide/installation/im_server_update_address_new_token.png)
+![Select the default IM server and generate a token](/img/pbx-guide/installation/generate-im-token.svg)
 
 
 ***
@@ -282,10 +282,10 @@ Example:
 sudo /bin/sh im_ctl.sh run -E \
 -p /var/lib/portsip/ \
 -a 192.168.1.25 \
--A 104.18.36.110 \
+-A 198.51.100.25 \
 -i portsip/pbx:22 \
 -x 192.168.1.20 \
--t OWMWYWJKZJYTMWM2NI0ZNZJMLWJJZDKTMGVMZDYXNZU1NWI1
+-t "${IM_TOKEN:?Set IM_TOKEN first}"
 ```
 
 Example with a separate directory for chat files:
@@ -295,10 +295,10 @@ sudo /bin/sh im_ctl.sh run -E \
 -p /var/lib/portsip/ \
 -f /chat/files/ \
 -a 192.168.1.25 \
--A 104.18.36.110 \
+-A 198.51.100.25 \
 -i portsip/pbx:22 \
 -x 192.168.1.20 \
--t OWMWYWJKZJYTMWM2NI0ZNZJMLWJJZDKTMGVMZDYXNZU1NWI1
+-t "${IM_TOKEN:?Set IM_TOKEN first}"
 ```
 
 ***
@@ -315,7 +315,7 @@ sudo /bin/sh im_ctl.sh restart
 If the setup is successful, the **PortSIP PBX Web Portal** will display the IM server IP under **Servers > IM Servers**.
 
 
-![](/img/pbx-guide/installation/im_server_update_address.png)
+![Verify the IM server address in the PBX web portal after startup](/img/pbx-guide/installation/verify-im-address.svg)
 
 
 ***

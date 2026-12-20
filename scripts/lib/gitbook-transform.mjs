@@ -2,6 +2,23 @@ import fs from 'node:fs';
 import path from 'node:path';
 import yaml from 'js-yaml';
 
+// These legacy screenshots include token fields or live-looking SIP destinations.
+// Reference the maintained diagrams before copying any legacy bytes into static/.
+const PUBLIC_FIGURES = new Map([
+  ['im_server_update_address_new_token.png', {
+    src: '/img/pbx-guide/installation/generate-im-token.svg',
+    alt: 'Select the default IM server and generate a token',
+  }],
+  ['im_server_update_address.png', {
+    src: '/img/pbx-guide/installation/verify-im-address.svg',
+    alt: 'Verify the IM server address in the PBX web portal after startup',
+  }],
+  ['cdr-3.png', {
+    src: '/img/pbx-guide/cdr/call-stages.svg',
+    alt: 'A single CDR groups the IVR, queue and agent stages of a call',
+  }],
+]);
+
 const HINT_STYLE_MAP = {
   info: 'info',
   warning: 'warning',
@@ -43,6 +60,15 @@ export function transformGitbookMarkdown({
   // Strip existing YAML frontmatter (we regenerate clean frontmatter via js-yaml)
   content = content.replace(/^---\n[\s\S]*?\n---\n*/, '');
 
+  if (slug.endsWith('/install-im-service')) {
+    content = content
+      .replace(/^([ \t]*-t[ \t]+)\S+[ \t]*$/gm, '$1"${IM_TOKEN:?Set IM_TOKEN first}"')
+      .replace(/Copy and securely store the generated token\./g,
+        'Save the generated token securely. In Bash, run `read -rs -p "IM token: " IM_TOKEN` and paste the token when prompted. Run `unset IM_TOKEN` after starting the container.')
+      .replaceAll('104.18.36.110', '198.51.100.25')
+      .replaceAll('104.18.36.119', '198.51.100.20');
+  }
+
   let needsMdx = false;
   let copiedImages = [];
 
@@ -71,6 +97,13 @@ export function transformGitbookMarkdown({
       throw new Error(`Referenced asset not found: ${resolved} (from ${sourceAbsPath})`);
     }
     const normName = normalizeAssetName(path.basename(resolved));
+    const figure = PUBLIC_FIGURES.get(normName);
+    if (figure) {
+      if (!fs.existsSync(path.join(staticImgDir, figure.src.slice('/img/'.length)))) {
+        throw new Error(`Missing public diagram: ${figure.src}`);
+      }
+      return figure.src;
+    }
     const targetDir = path.join(staticImgDir, assetSubdir);
     fs.mkdirSync(targetDir, { recursive: true });
     const targetAbs = path.join(targetDir, normName);
@@ -174,7 +207,8 @@ export function transformGitbookMarkdown({
     /!\[([^\]]*)\]\((<?[^)>]+\.(?:png|jpe?g|gif|webp|svg)>?)\)/gi,
     (_, alt, rawSrc) => {
       const webSrc = resolveAssetPath(rawSrc);
-      return `![${alt}](${webSrc})`;
+      const figure = [...PUBLIC_FIGURES.values()].find(({ src }) => src === webSrc);
+      return `![${figure?.alt || alt}](${webSrc})`;
     },
   );
 
