@@ -387,7 +387,13 @@ export default function ScalarLegacyRoute({ route }: Props): React.JSX.Element {
           )}
         </div>
       </div>
-      <div ref={containerRef} />
+      <main>
+        <h1 className="portsip-api-readable-heading">
+          {meta.kind === 'operation' ? `${meta.method} ${meta.apiPath} — ` : ''}
+          {meta.title}
+        </h1>
+        <div ref={containerRef} />
+      </main>
     </Layout>
   );
 }

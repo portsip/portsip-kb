@@ -186,8 +186,31 @@ def pilot(conn, auth, args):
     get("/", file="index.html")
     get("/search/?q=Twilio", file="search.html")
     versions = ["22.9.2", "22.9", "22.8", "22.6", "22.5", "22.3", "22.2"]
-    for path in [*SAMPLES, API, *(API + "/version-" + v for v in versions), *active]:
+    roots = [API + "/version-" + v for v in versions]
+    destinations = [*SAMPLES, API, *roots, *active]
+    if args.full:
+        data = json.loads(args.audit.read_bytes())
+        normal = [row["path"] for row in data["candidatePages"]]
+        check(len(normal) == 413 and "/" in normal and set(roots + list(SAMPLES)) <= set(normal),
+              "Missing or changed frozen pilot paths")
+        check(all(re.fullmatch(r"/[a-z0-9._/-]*", path) and ".." not in path and "//" not in path
+                  for path in normal), "Unexpected canonical path")
+        destinations = [path for path in normal if path != "/"] + active
+        check(len(set(destinations)) == 1508 and "/" not in destinations, "Expected 1509 URLs including home")
+    for path in destinations:
         get(path, file=path[1:] + ".html")
+    if args.full:
+        aliases = data["observedAliasesOutsideSitemap"]
+        check(len(aliases) == len({a["path"] for a in aliases}) == 2, "Invalid alias count")
+        for alias in aliases:
+            source, target = alias["path"], alias["location"]
+            check(re.fullmatch(r"/license-agreement/[a-z0-9-]+", source) and target in normal
+                  and target.startswith("/portsip-communications-solution/faq/"), "Invalid alias")
+            response, _ = get(source, 301, None)
+            check(response.getheader("Location") == ORIGIN + target, f"{source} alias mismatch")
+            get(target, file=target[1:] + ".html")
+        get("/search-index.json", file="search-index.json")
+        print("PASS 1509/1509 frozen URLs matched the installed files, 2/2 license aliases and search index")
     for path in retired:
         response, _ = get(path, 301, None)
         check(response.getheader("Location") == ORIGIN + API, f"{path} must redirect directly to {API}")
@@ -212,7 +235,10 @@ def main():
     parser.add_argument("--release", help="Expected current release ID")
     parser.add_argument("--previous", help="Expected previous release ID, or 'none' for A")
     parser.add_argument("--audit", type=Path, help="Optional frozen portsip-url-audit.json")
+    parser.add_argument("--full", action="store_true", help="Check every frozen document and both license aliases")
     args = parser.parse_args()
+    if args.full and not args.audit:
+        parser.error("--full requires the frozen --audit JSON")
     if bool(args.release) != bool(args.previous) or (args.audit and not args.release):
         parser.error("Provide --release and --previous together for a pilot run")
     auth = preflight()

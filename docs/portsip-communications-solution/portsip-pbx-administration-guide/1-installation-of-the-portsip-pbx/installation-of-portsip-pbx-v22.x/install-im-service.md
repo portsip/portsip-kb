@@ -85,7 +85,7 @@ Follow these steps to create and start the IM service Docker container.
 
 The Instant Messaging (IM) Service has now been successfully installed on the same server as the PortSIP PBX.
 
-You can now proceed to Step 6: [Install the Data Flow Service](/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-portsip-pbx#step-6-install-the-data-flow-service) in the Install PortSIP PBX guide.
+You can now proceed to Step 6: [Install the Data Flow Service](/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-portsip-pbx#install-the-data-flow-service) in the Install PortSIP PBX guide.
 
 ***
 
@@ -175,16 +175,16 @@ Expected output:
 trusted (active)
   target: ACCEPT
   icmp-block-inversion: no
-  interfaces: 
+  interfaces:
   sources: 192.168.1.25
-  services: 
-  ports: 
-  protocols: 
+  services:
+  ports:
+  protocols:
   forward: yes
   masquerade: no
-  forward-ports: 
-  source-ports: 
-  icmp-blocks: 
+  forward-ports:
+  source-ports:
+  icmp-blocks:
   rich rules:
 ```
 
@@ -324,4 +324,4 @@ If the setup is successful, the **PortSIP PBX Web Portal** will display the IM s
 
 The Instant Messaging (IM) Service has been successfully installed on a separate server from the PortSIP PBX.
 
-You can now proceed to Step 6: [Install the Data Flow Service](/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-portsip-pbx#step-6-install-the-data-flow-service) in the Install PortSIP PBX guide.
+You can now proceed to Step 6: [Install the Data Flow Service](/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-portsip-pbx#install-the-data-flow-service) in the Install PortSIP PBX guide.

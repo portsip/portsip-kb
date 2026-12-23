@@ -64,6 +64,9 @@ jobs:
       - name: Verify 1096 routes, 709 operations, 7 versions and 6 pilot documents
         run: node scripts/verify-phase2.mjs
 
+      - name: Check all migrated guides, anchors, images, aliases and API search entries
+        run: node scripts/verify-migration.mjs
+
       - name: Run verifier controls N0-N3
         run: node tests/test-verify-phase2-negatives.mjs
 

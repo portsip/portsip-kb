@@ -40,7 +40,15 @@ const config: Config = {
       {
         hashed: true,
         language: ['en'],
-        docsRouteBasePath: '/',
+        // Scope only search's document parser. A catch-all '/' excludes
+        // non-doc routes (in particular all legacy Scalar pages) from this index.
+        docsRouteBasePath: [
+          'portsip-communications-solution', 'apps-guides', 'pbx_v12', 'v16.x-maintenance-mode',
+          ...['getting-started', 'calling-apis', 'call-control-api', 'messaging-apis',
+            'going-real-time-with-portsip-pbx-pub-sub', 'webhook-notifications',
+            'mobile-push-notifications', 'rest-apis/authentication', 'rest-apis/summary-of-changes',
+            'rest-apis/accessing-cdrs-and-recordings'].map(p => 'development-portsip/' + p),
+        ],
         indexDocs: true,
         indexBlog: false,
         indexPages: true,

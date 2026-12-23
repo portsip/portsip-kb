@@ -52,8 +52,8 @@ PortSIP PBX includes a built-in **CDR service** that generates complete, real-ti
 When a call is completed:
 
 * The CDR can be **pushed instantly** to external systems via:
-  * &#x20;[WebHook](/portsip-communications-solution/portsip-pbx-administration-guide/20-cdr-and-call-recordings/call-history#cdr-service-and-real-time-delivery)&#x20;
-  * [WebSocket](/development-portsip/going-real-time-with-portsip-pbx-pub-sub#cdr_events)
+  *  [WebHook](/portsip-communications-solution/portsip-pbx-administration-guide/20-cdr-and-call-recordings/push-cdr#push-cdr-to-webhook)
+  * [WebSocket](/development-portsip/going-real-time-with-portsip-pbx-pub-sub/version-22.9#cdr_events)
 
 This allows seamless integration with billing systems, CRM platforms, analytics services, and compliance tools.
 

@@ -2,11 +2,11 @@
 
 [![Documentation CI](https://github.com/portsip/portsip-kb/actions/workflows/pr-check.yml/badge.svg?branch=main&event=push)](https://github.com/portsip/portsip-kb/actions/workflows/pr-check.yml)
 
-This repository contains the Docusaurus 3 migration pilot for the PortSIP PBX documentation. It includes six migrated guides, navigation seed pages and seven versions of the REST API reference. The full guide collection and the live website are outside the current pilot.
+This Docusaurus 3 site includes 405 guides, a homepage, seven self-hosted Scalar API references and 1,096 compatible API deep links. The [staging site](https://docs.portsip.com/) serves the most recent approved release. The legacy support domain remains separate.
 
 ## Preview locally
 
-Use Git, Node.js 22 and npm. A fresh checkout contains the pilot content and the self-hosted Scalar bundle.
+Use Git, Node.js 22 and npm. A fresh checkout contains the complete documentation and the self-hosted Scalar bundle.
 
 ```bash
 git clone https://github.com/portsip/portsip-kb.git
@@ -26,6 +26,12 @@ Open [the local homepage](http://localhost:3000/). To test a deep link, try [Ret
 | [OpenAPI versions](data/openapi-versions.json) and [specifications](static/openapi/) | Seven versioned specifications. v22.9 has 707 operations and v22.9.2 has 709. |
 | [Legacy routes](data/api-legacy-routes.json) and [compatibility plugin](plugins/portsip-api-compat-routes/) | Direct navigation for 1,096 active API URLs |
 | [Frozen URL inventory](audit/portsip-url-audit.json) | Migration acceptance baseline. Keep it independent of generated output. |
+
+## Migration and future edits
+
+The [URL manifest](data/url-manifest.json) records the frozen GitBook source, canonical path, document file and sidebar parent. Edit the Markdown files directly for normal maintenance. Running the bulk importer again replaces the imported text, so use it only in a clean, separate checkout with the reviewed source snapshot. The application and CI have no runtime dependency on that snapshot.
+
+For an offline import check, point `PORTSIP_GITBOOK_ROOT` at the original checkout and `PORTSIP_MEDIA_CACHE` at the 11 reviewed images in [the remote asset manifest](data/remote-images.json). Run `node scripts/audit-migration.mjs` and `node scripts/prepare-guides.mjs`. Only the latter's explicit `--write` option generates pages and assets. The media policy uses source digests and region coordinates. Review new screenshots and examples for credentials and private data before making them public.
 
 ## Validation and release
 

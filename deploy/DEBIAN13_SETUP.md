@@ -8,7 +8,7 @@ Ordinary [CI](../.github/workflows/pr-check.yml) runs the [Debian 13 drill](../t
 
 - A and B use one build. A adds a unique asset. The main-branch B package is byte-for-byte the CI bundle. PRs use a test-only metadata copy inside the container.
 - A real SSH and rsync upload, restricted sudo, a blocked lock contender, and an Nginx reload exercise the release script. An intentional bad 301 in candidate C must automatically restore B. A manual rollback must then restore A.
-- The server checks all 1,096 active API paths and 656 retired paths after A, B, the rejection of C, and the final rollback. Chromium checks the homepage, six docs, and representative deep links on B.
+- The server checks all 1,509 retained URLs, both license aliases and the 656 retired paths after A, B, the rejection of C, and the final rollback. Chromium checks the homepage, six docs, and representative deep links on B.
 - The container uses `nginx -s reload` in place of systemd. The rehearsal cannot verify staging approvals, external routing, real certificates, real credentials, or the target host's systemd service. Reserve the live gate for two distinct approved revisions and verify the full pilot in section 6.
 
 For local reproduction use Linux, Docker, Node 22 and a staging build. From the project root, run the assembly step in `pr-check.yml` to create `release-bundle/`, then run `bash tests/debian13/run.sh`. Keep the bundle out of Git. The setup in `drill.sh` runs exclusively in the disposable test image.
@@ -148,3 +148,7 @@ Inspect `sudo /usr/local/bin/sync-portsip-kb status`. After addressing reported 
 - A `committed` transaction keeps the selected release. Recovery checks its pointers and health before completing cleanup.
 - If journal fields, site URLs, markers or map targets disagree, preserve the journal and backup. Investigate the inconsistency before retrying. Avoid manually deleting markers or resetting links.
 - `recover` only reconciles state. A separate `rollback` intentionally changes versions. If `rollback` itself restores an unfinished switch, it stops after the recovery.
+
+## Full staging check
+
+For a complete release, install the reviewed verifier and invoke it with `--full` together with the existing `--release`, `--previous` and `--audit` arguments. It uses verified loopback TLS and checks the content of all 1,509 retained pages, all 656 retired redirects, both license aliases, the search index, metadata, real 404s and cache headers. On the staging host, adapt the certificate paths and IPv4/IPv6 listeners to the provisioned virtual host. Keep its server name independent of the company homepage.

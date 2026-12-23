@@ -182,3 +182,19 @@
     font-size: 1rem;
   }
 }
+
+.about {
+  max-width: 56rem;
+  margin: 2rem auto 4rem;
+  padding: 2.5rem var(--ifm-spacing-horizontal);
+  border-top: 1px solid var(--ifm-color-emphasis-200);
+  font-family: 'Roboto Variable', Roboto, system-ui, sans-serif;
+  line-height: 1.625;
+}
+
+.about img {
+  display: block;
+  margin: 1.5rem auto;
+  max-width: 100%;
+  height: auto;
+}

@@ -2,6 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import Layout from '@theme/Layout';
+import AboutPortSIP from '../content/about.md';
 import styles from './index.module.css';
 
 interface DocSectionCard {
@@ -161,6 +162,9 @@ export default function Home(): React.JSX.Element {
       <HomepageHero />
       <main>
         <DocSectionsGrid />
+        <article className={`container markdown ${styles.about}`} id="what-is-portsip">
+          <AboutPortSIP />
+        </article>
       </main>
     </Layout>
   );

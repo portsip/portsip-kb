@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {load} from 'cheerio';
+const repo=fileURLToPath(new URL('../', import.meta.url));
+const read=f=>fs.readFileSync(path.join(repo,f),'utf8');
+const json=f=>JSON.parse(read(f));
+const rows=json('data/url-manifest.json');
+const audit=json('audit/portsip-url-audit.json');
+const redirect=json('deploy/redirects.json');
+const docs=rows.filter(r=>r.owner==='docs');
+const legacy=Object.values(audit.activeApiSubpaths).flat();
+const preserved=new Set([...rows.map(r=>r.path),...legacy]);
+assert.equal(preserved.size,1509);
+assert.equal(docs.length,405);
+assert.equal(legacy.length,1096);
+assert.deepEqual(rows.map(({line,path,owner,source,title,match})=>({line,path,owner,source,title,match})),
+  audit.candidatePages.map(({line,path,owner,source,title,match})=>({line,path,owner,source,title,match})));
+const compare=s=>s.normalize('NFKC').replace(/[\s\p{P}]/gu,'').toLowerCase();
+const file=u=>'build'+(u==='/'?'/index':u)+'.html';
+const base=process.env.SITE_URL||'https://docs.portsip.com';
+const errors=[],headers=new Map(),links=[],images=new Set();
+const check=(condition,msg)=>{if(!condition) errors.push(msg);};
+let rendered=0;
+for(const row of rows){
+ if(row.owner==='scalar')continue;
+ const u=row.path;
+ const $=load(read(file(u)));
+ const h=$('h1');
+ const label=row.owner==='homepage'?'Welcome to PortSIP Documentation':row.title;
+ const title=$('title').text();
+ check(h.length===1 && compare(h.text()).includes(compare(label)),row.line+' '+h.length+' H1 '+h.text().slice(0,58));
+ check(compare(title).includes(compare(label)),row.line+' title '+title.slice(0,68));
+ const canonical=$('link[rel=canonical]').attr('href');
+ check(canonical===base+u,row.line+' canonical '+canonical);
+ const html=$('main article').html()||'';
+ check(html.length>20,row.line+' empty article');
+ check(!/\.gitbook\/assets|~gitbook\/image|firebasestorage|\/broken\/pages\/|\{%\s*(?:hint|code|tab)|<figure\b/i.test(html),row.line+' GitBook remnants');
+ const ids=$('[id]').toArray().map(n=>$(n).attr('id'));
+ const headings=$('article :header[id]').toArray().map(n=>$(n).attr('id'));
+ check(new Set(headings).size===headings.length,row.line+' duplicate headings');
+ headers.set(u,new Set(ids));
+ $('article img').each((_,n)=>{
+   const src=$(n).attr('src');
+   rendered++;images.add(src);
+   check(/^data:image\/(?:webp|svg\+xml|png|jpeg);base64,[\w+/=]+$/.test(src) ||
+     (/^\/(?:assets|img)\//.test(src) && fs.existsSync(path.join(repo,'build',src))),row.line+' bad image');
+ });
+ $('article a[href]').each((_,n)=>{
+   const href=$(n).attr('href');
+   if(/^https?:\/\/support\.portsip\.com(?:\/|$)/i.test(href))errors.push(row.line+' absolute old link');
+   if(!/^(\/|#)/.test(href))return;
+   const link=new URL(href,base+u);
+   links.push({from:row.line,to:link.pathname,hash:decodeURIComponent(link.hash.slice(1))});
+ });
+}
+for(const {from,to,hash} of links){
+  check(preserved.has(to)||/^\/(?:img|openapi|assets)\//.test(to),from+' internal path '+to.slice(-69));
+  if(hash && headers.has(to))check(headers.get(to).has(hash),from+' unresolved #'+hash.slice(0,61)+' in '+to.slice(-38));
+}
+for (const {path:alias,location:target} of audit.observedAliasesOutsideSitemap){
+ check(redirect.exactRedirects.some(x=>x.from===alias&&x.to===target)&&preserved.has(target),alias+' unresolved');
+}
+check(images.size>1000 && rendered>=1354,'Images: '+rendered+', unique: '+images.size);
+check(fs.readdirSync(path.join(repo,'docs'),{recursive:true}).filter(p=>/\.mdx?$/.test(p)).length===405,'Unexpected Markdown files');
+check(!/\.gitbook\/assets|~gitbook\/image|firebasestorage/.test(read('src/content/about.md')),'Homepage source image');
+// The root docs instance must not swallow custom routes in local search.
+const titles = json('build/search-index.json')[0].documents;
+const search = new Map(titles.map(doc=>[doc.u,doc.t]));
+for(const url of preserved) if(url!=='/')check(search.has(url),'Missing search entry '+url);
+for(const r of json('data/api-legacy-routes.json').routes){
+  if(r.kind==='operation')check(search.get(r.path)?.includes(r.method+' '+r.apiPath),'Missing search method '+r.path);
+}
+console.log({indexed:search.size,docs:docs.length,preserved:preserved.size,images:images.size,rendered,links:links.length,errors:errors.length});
+if(errors.length){ for(const line of errors.slice(0,40))console.error(line);process.exitCode=1; }

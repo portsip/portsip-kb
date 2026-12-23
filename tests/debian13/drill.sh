@@ -102,7 +102,7 @@ activate() {
   $transport "$remote" "sudo -n $tool activate $1"
 }
 verify() {
-  python3 /checks/verify-staging.py --release "$1" --previous "$2" --audit /audit.json
+  python3 /checks/verify-staging.py --release "$1" --previous "$2" --audit /audit.json --full
   curl --fail --silent --show-error "https://docs.portsip.com/assets/$asset" | cmp - "/tmp/$a/build/assets/$asset"
 }
 

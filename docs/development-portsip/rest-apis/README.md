@@ -23,8 +23,11 @@ Select your PortSIP PBX version below to browse endpoints, inspect schemas, test
 
 ## Developer Guides
 
+- [Summary of Changes](/development-portsip/rest-apis/summary-of-changes)
+- [Authentication](/development-portsip/rest-apis/authentication)
+- [Accessing CDRs and Recordings](/development-portsip/rest-apis/accessing-cdrs-and-recordings)
 - [Call Control APIs](/development-portsip/call-control-api)
-- [WSI: Pub/Sub Real-Time Events](/development-portsip/going-real-time-with-portsip-pbx-pub-sub)
+- [WSI: Pub/Sub](/development-portsip/going-real-time-with-portsip-pbx-pub-sub)
 
 :::note Retired API Versions (v22.0 / v22.1)
 REST API v22.0 and v22.1 have been retired. Legacy links under `version-22.0` and `version-22.1` automatically redirect here via HTTP 301.

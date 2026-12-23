@@ -4,7 +4,7 @@ import yaml from 'js-yaml';
 
 // These legacy screenshots include token fields or live-looking SIP destinations.
 // Reference the maintained diagrams before copying any legacy bytes into static/.
-const PUBLIC_FIGURES = new Map([
+export const PUBLIC_FIGURES = new Map([
   ['im_server_update_address_new_token.png', {
     src: '/img/pbx-guide/installation/generate-im-token.svg',
     alt: 'Select the default IM server and generate a token',
@@ -54,6 +54,7 @@ export function transformGitbookMarkdown({
   assetSubdir = 'migrated',
   linkMap = {},
   anchorOverrides = {},
+  resolveAsset,
 }) {
   let content = String(rawContent || '').replace(/\r\n/g, '\n');
 
@@ -85,6 +86,7 @@ export function transformGitbookMarkdown({
 
   // Helper to copy a local .gitbook/assets image and return `/img/<assetSubdir>/<normName>`
   const resolveAssetPath = (rawSrc) => {
+    if (resolveAsset) return resolveAsset(rawSrc);
     const cleaned = decodeURIComponent(String(rawSrc || '').trim().replace(/^<|>$/g, ''));
     if (/^https?:\/\//i.test(cleaned) || cleaned.startsWith('/img/')) {
       return cleaned;
@@ -194,7 +196,8 @@ export function transformGitbookMarkdown({
       const caption = (rawCaption || '').replace(/<[^>]+>/g, '').trim();
       if (!srcMatch) return '';
       const webSrc = resolveAssetPath(srcMatch[1]);
-      const alt = (altMatch?.[1] || caption || '').replace(/[\r\n]+/g, ' ').trim();
+      const figure = [...PUBLIC_FIGURES.values()].find(({ src }) => src === webSrc);
+      const alt = (altMatch?.[1]?.trim() || caption || figure?.alt || '').replace(/[\r\n]+/g, ' ').trim();
       if (caption) {
         return `\n![${alt}](${webSrc})\n\n*${caption}*\n`;
       }
@@ -208,7 +211,7 @@ export function transformGitbookMarkdown({
     (_, alt, rawSrc) => {
       const webSrc = resolveAssetPath(rawSrc);
       const figure = [...PUBLIC_FIGURES.values()].find(({ src }) => src === webSrc);
-      return `![${figure?.alt || alt}](${webSrc})`;
+      return `![${alt || figure?.alt || ''}](${webSrc})`;
     },
   );
 
@@ -229,7 +232,7 @@ export function transformGitbookMarkdown({
       const hashIdx = unwrapped.indexOf('#');
       const pathPart = hashIdx >= 0 ? unwrapped.slice(0, hashIdx) : unwrapped;
       const hashPart = hashIdx >= 0 ? unwrapped.slice(hashIdx) : '';
-      const decodedPath = decodeURIComponent(pathPart);
+      const decodedPath = decodeURIComponent(pathPart).replace(/\\_/g, '_');
 
       const resolvedAbs = path.resolve(path.dirname(sourceAbsPath), decodedPath);
       const repoRel = toRepoRel(resolvedAbs);

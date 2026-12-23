@@ -313,3 +313,14 @@ html.docs-wrapper[data-theme='light'] {
   font-weight: 600;
 }
 
+/* Provide a stable heading before Scalar has loaded the interactive API. */
+.portsip-api-readable-heading {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

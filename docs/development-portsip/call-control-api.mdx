@@ -242,7 +242,7 @@ Use this API to blind transfer a call by specifying the session ID. Pass the cal
 | `refer_to`         | string | The target number to which the call will be transferred.  (required)                                                                                                                                                                                                                                      |
 |                    |        |                                                                                                                                                                                                                                                                                                           |
 
-**Example 1:**&#x20;
+**Example 1:**
 
 1001 has established a call. Use the following body payload to blind transfer extension 1001 to the number 0033187691.
 
@@ -295,7 +295,7 @@ Extension **1001** has multiple active calls. To blind transfer the call with se
 
 **`POST`** `/sessions/{id}/attended_refer`
 
-Use this API to attend transfer a call by specifying the session ID. Pass the `1` as the URL parameter ID.&#x20;
+Use this API to attend transfer a call by specifying the session ID. Pass the `1` as the URL parameter ID.
 
 Consider this scenario: Extension 1001 establishes calls with both 1002 and 1003. Now, use this API to perform an attended transfer, which will connect the call between 1002 and 1003, and extension 1001 will be disconnected from the calls.
 
