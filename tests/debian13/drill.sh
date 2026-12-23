@@ -47,12 +47,17 @@ cert=/etc/letsencrypt/live/docs.portsip.com
 ca=/usr/local/share/ca-certificates/portsip-ci.crt
 install -d "$cert" /root/.ssh
 openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=PortSIP-CI-Only \
-  -addext basicConstraints=critical,CA:TRUE -keyout /root/ca.key -out "$ca" 2>/dev/null
+  -addext basicConstraints=critical,CA:TRUE,pathlen:0 \
+  -addext keyUsage=critical,keyCertSign,cRLSign \
+  -addext subjectKeyIdentifier=hash -keyout /root/ca.key -out "$ca" 2>/dev/null
 openssl req -newkey rsa:2048 -nodes -subj /CN=docs.portsip.com \
   -keyout "$cert/privkey.pem" -out /root/server.csr 2>/dev/null
 openssl x509 -req -in /root/server.csr -days 1 -CA "$ca" -CAkey /root/ca.key -CAcreateserial \
-  -extfile <(printf '%s\n' 'subjectAltName=DNS:docs.portsip.com' 'extendedKeyUsage=serverAuth' 'basicConstraints=CA:FALSE') \
+  -extfile <(printf '%s\n' 'subjectAltName=DNS:docs.portsip.com' 'extendedKeyUsage=serverAuth' \
+    'keyUsage=critical,digitalSignature,keyEncipherment' 'basicConstraints=critical,CA:FALSE' \
+    'subjectKeyIdentifier=hash' 'authorityKeyIdentifier=keyid:always') \
   -out "$cert/fullchain.pem"
+openssl verify -x509_strict -CAfile "$ca" -purpose sslserver -verify_hostname docs.portsip.com "$cert/fullchain.pem"
 update-ca-certificates >/dev/null
 for db in /home/browser/.pki/nssdb /home/browser/.local/share/pki/nssdb; do
   runuser -u browser -- mkdir -p "$db"
@@ -82,6 +87,7 @@ if $transport "$remote" "sudo -n -l $tool rollback" >/dev/null 2>&1; then
   echo 'Uploader must not have rollback rights' >&2
   exit 1
 fi
+stage=preflight
 python3 /checks/verify-staging.py
 
 # Each fixture is derived from one checked CI build. A has a unique asset,
@@ -107,9 +113,16 @@ verify "$a" none
 stage=lock
 upload "$b"
 # Hold the actual release lock and wait for a real blocked writer before releasing it.
-exec 8>"$lock"
-flock -x 8
-activate "$b" 8>&- &
+# Keep the lock-owning process alive so that its waiters are visible in /proc/locks.
+mkfifo /tmp/lock-release
+flock --no-fork -x "$lock" bash -c 'touch /tmp/lock-ready; read -r line < /tmp/lock-release' &
+holder=$!
+for _ in {1..80}; do
+  if [[ -e /tmp/lock-ready ]]; then break; fi
+  sleep 0.1
+done
+[[ -e /tmp/lock-ready ]]
+activate "$b" &
 publisher=$!
 blocked=0
 for _ in {1..80}; do
@@ -118,8 +131,8 @@ for _ in {1..80}; do
 done
 [[ $blocked == 1 && "$(readlink -f "$base/current")" == "$base/releases/$a" ]]
 [[ ! -e "$base/releases/$b" && -d "$base/incoming/$b" ]]
-flock -u 8
-exec 8>&-
+echo release > /tmp/lock-release
+wait "$holder"
 stage=second
 wait "$publisher"
 verify "$b" "$a"
