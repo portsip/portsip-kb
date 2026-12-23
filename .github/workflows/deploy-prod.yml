@@ -1,7 +1,9 @@
 name: Deploy verified documentation
 
-# Phase 2.4 keeps all pushes and PRs disconnected from the release environment.
+# Pushes are limited to the staging environment. Production stays manual.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       target:
@@ -25,23 +27,30 @@ concurrency:
 jobs:
   verify:
     if: >-
-      github.event_name == 'workflow_dispatch' &&
       github.ref == 'refs/heads/main' &&
-      inputs.confirm == true &&
       vars.PORTSIP_DEPLOY_ENABLED == 'true' &&
-      (inputs.target == 'staging' || inputs.target == 'production') &&
-      vars.PORTSIP_DEPLOY_TARGET == inputs.target
+      ((github.event_name == 'push' && vars.PORTSIP_DEPLOY_TARGET == 'staging') ||
+       (github.event_name == 'workflow_dispatch' && inputs.confirm == true &&
+        (inputs.target == 'staging' || inputs.target == 'production') &&
+        vars.PORTSIP_DEPLOY_TARGET == inputs.target))
     uses: ./.github/workflows/pr-check.yml
     with:
-      release_target: ${{ inputs.target }}
+      release_target: ${{ github.event_name == 'push' && 'staging' || inputs.target }}
 
   deploy:
     needs: verify
     if: needs.verify.result == 'success' && needs.verify.outputs.release_id != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: ${{ inputs.target }}
+    environment: ${{ github.event_name == 'push' && 'staging' || inputs.target }}
     steps:
+      - name: Reject superseded main revisions after environment approval
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+
       - name: Download only the bundle verified in this run
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -79,12 +88,13 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           RELEASE_ID: ${{ needs.verify.outputs.release_id }}
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "mkdir -p /var/www/portsip-kb/incoming/${RELEASE_ID}"
-          rsync -az --delete \
-            -e "ssh -i ~/.ssh/deploy_key -p ${DEPLOY_PORT} -o StrictHostKeyChecking=yes" \
+          [[ "$DEPLOY_PORT" =~ ^[0-9]{1,5}$ && "$DEPLOY_USER" == 'docs-deploy' ]]
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "prepare ${RELEASE_ID}"
+          rsync -az \
+            -e "ssh -i ~/.ssh/deploy_key -p ${DEPLOY_PORT} -o BatchMode=yes -o StrictHostKeyChecking=yes" \
             release-bundle/ \
-            "${DEPLOY_USER}@${DEPLOY_HOST}:/var/www/portsip-kb/incoming/${RELEASE_ID}/"
+            "${DEPLOY_USER}@${DEPLOY_HOST}:${RELEASE_ID}/"
 
       - name: Atomically activate release (private staging verify + root map compile + reload proof)
         env:
@@ -93,5 +103,20 @@ jobs:
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           RELEASE_ID: ${{ needs.verify.outputs.release_id }}
         run: |
-          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
-            "sudo /usr/local/bin/sync-portsip-kb activate ${RELEASE_ID}"
+          ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
+            "activate ${RELEASE_ID}"
+
+      - name: Confirm the publicly served revision
+        env:
+          SITE_URL: ${{ inputs.target == 'production' && 'https://support.portsip.com' || 'https://docs.portsip.com' }}
+          RELEASE_ID: ${{ needs.verify.outputs.release_id }}
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 3 --max-time 20 -D "$RUNNER_TEMP/release.headers" "$SITE_URL/release-meta.json" |
+            jq -e '.releaseId == env.RELEASE_ID and .commit == env.GITHUB_SHA and .siteUrl == env.SITE_URL'
+          tr -d '\r' < "$RUNNER_TEMP/release.headers" | grep -Fxi "x-portsip-release: $RELEASE_ID"
+          echo "Verified $RELEASE_ID at $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove temporary runner identity
+        if: always()
+        run: rm -f "$HOME/.ssh/deploy_key"

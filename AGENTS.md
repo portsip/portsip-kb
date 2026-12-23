@@ -55,7 +55,7 @@ This file defines the mandatory architecture, design standards, migration rules,
 
 ### 2.3 Homepage & Visual Design Fidelity (`docs.nats.io` 1:1)
 Match [`./audit/docs-portsip-preview.html`](./audit/docs-portsip-preview.html) and live `https://docs.nats.io/` strictly:
-- **Fonts (Zero External Webfonts)**:
+- **Typography** — serve all fonts from the site itself. Use the following system stack on the homepage. Documentation uses locally bundled Roboto at 16px/26px and IBM Plex Mono for code to match the original support site.
   - `--ifm-font-family-base: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, Cantarell, "Noto Sans", sans-serif;` (`16px`, `line-height: 1.65`, `font-weight: 400`)
   - `--ifm-font-family-monospace: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;` (`--ifm-code-font-size: 95%`)
   - **NEVER add `-webkit-font-smoothing: antialiased`**.

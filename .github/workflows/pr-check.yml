@@ -134,7 +134,10 @@ jobs:
 
       # Direct CI runs test packaging locally. Only a release call exports the bundle.
       - name: Transfer verified bundle to the release job
-        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.release_target == 'staging' || inputs.release_target == 'production')
+        if: >-
+          github.ref == 'refs/heads/main' &&
+          ((github.event_name == 'push' && inputs.release_target == 'staging') ||
+           (github.event_name == 'workflow_dispatch' && (inputs.release_target == 'staging' || inputs.release_target == 'production')))
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: bundle-${{ steps.meta.outputs.release_id }}

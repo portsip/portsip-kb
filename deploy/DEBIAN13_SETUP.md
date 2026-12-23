@@ -1,6 +1,6 @@
 # Debian 13 (Trixie) + Nginx Setup Runbook for `portsip-kb` (Phase 2.5 preparation)
 
-This runbook configures a privilege-separated Debian 13 server for `docs.portsip.com` (staging) and `support.portsip.com` (production) with manually authorized GitHub Actions deployment, transactional activation, and verified rollback.
+This runbook configures staging at https://docs.portsip.com and a separate, manually authorized production rollout at https://support.portsip.com.
 
 ## Isolated rehearsal and its limits
 
@@ -26,7 +26,7 @@ sudo apt install -y nginx rsync git curl ca-certificates python3 certbot python3
 - `docs-builder`: Optional unprivileged account for manual server-side `sync-portsip-kb deploy` builds (never runs `npm` as `root`).
 
 ```bash
-sudo adduser --disabled-password --gecos "PortSIP Docs Uploader" docs-deploy
+sudo useradd --system --user-group --no-create-home --home-dir /var/lib/portsip-kb-uploader --shell /bin/sh docs-deploy
 sudo adduser --disabled-password --gecos "PortSIP Docs Builder" docs-builder
 
 # Root owns base & live releases; uploader owns ONLY incoming/; builder owns repo/ & builder-staging/
@@ -51,15 +51,22 @@ sudo chmod 750 /var/www/portsip-kb/repo /var/www/portsip-kb/builder-staging
    ```bash
    ssh-keygen -t ed25519 -C "github-actions-portsip-kb" -f portsip_kb_deploy -N ""
    ```
-2. Install `portsip_kb_deploy.pub` into `/home/docs-deploy/.ssh/authorized_keys` (`chmod 700` on `.ssh`, `chmod 600` on `authorized_keys`, owned by `docs-deploy:docs-deploy`).
+2. Install the restricted public key and the forced command. Use the public key file on the target server. The account has a locked password and cannot change its authorization file. The wrapper allows only a new incoming directory, a write-only transfer through Debian's `rrsync` and an activation request for a valid release ID.
+   ```bash
+   sudo install -m 755 -o root -g root deploy/portsip-kb-upload /usr/local/sbin/portsip-kb-upload
+   sudo install -d -m 755 -o root -g root /var/lib/portsip-kb-uploader{,/.ssh}
+   printf 'restrict,command="/usr/local/sbin/portsip-kb-upload" %s
+' "$(cat portsip_kb_deploy.pub)" |
+     sudo install -m 644 -o root -g root /dev/stdin /var/lib/portsip-kb-uploader/.ssh/authorized_keys
+   ```
 3. Export the server's **verified SSH host public key** on Debian 13 (used to pin `DEPLOY_HOST_KEY` instead of runtime `ssh-keyscan`):
    ```bash
    # Use the exact hostname/IP. For a non-default port, use [<DEPLOY_HOST>]:<DEPLOY_PORT>.
    echo "<DEPLOY_HOST> $(cat /etc/ssh/ssh_host_ed25519_key.pub)"
    ```
 4. Configure the protected GitHub environment for the approved destination. Restrict deployments to `main` and require a reviewer. Use `staging` for `https://docs.portsip.com` and `production` for `https://support.portsip.com`. Configure distinct credentials in each environment. Store `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER` (`docs-deploy`), `DEPLOY_SSH_KEY` (private key) and `DEPLOY_HOST_KEY` (pinned line from step 3) as environment secrets.
-5. Leave repository Actions variables `PORTSIP_DEPLOY_ENABLED` and `PORTSIP_DEPLOY_TARGET` unset during CI-only work. Pushes and pull requests cannot start the release workflow. The build URL is derived from the selected environment.
-6. Only during an authorized release window, set the repository variable `PORTSIP_DEPLOY_TARGET` to the approved environment name and `PORTSIP_DEPLOY_ENABLED` to `true`. In Actions, choose **Deploy verified documentation**, select `main` and the matching environment, and confirm publication. Check the commit and environment before approval. Clear the enable flag after the run, including on failure. Separately cancel any pending release if authorization changes.
+5. For CI only, leave `PORTSIP_DEPLOY_ENABLED` unset or false. To publish pushes to `main` on the staging host, set `PORTSIP_DEPLOY_TARGET=staging` and `PORTSIP_DEPLOY_ENABLED=true` after configuring the staging environment. Only the separate deployment job receives credentials. Disable the switch and cancel waiting runs to suspend publication.
+6. An authorized manual deployment also requires an exact target match and explicit confirmation. Production always requires a manual run, a separate protected environment, its own host and credentials, and the production target. Restore the previous switch state after the authorized window.
 7. The release reuses the Linux checks without passing secrets. A separate runner retrieves the verified bundle from the same run and checks the checksums, commit, ref, site URL and release ID before using SSH. A skipped job never establishes a successful release.
 
 ## 4. Install Root-Owned Script, Server Config & Restricted Sudoers
@@ -70,7 +77,7 @@ sudo install -o root -g root -m 600 deploy/deploy.env.example /etc/portsip-kb/de
 # Edit /etc/portsip-kb/deploy.env to confirm HEALTHCHECK_HOST (docs.portsip.com during staging)
 
 # Grant docs-deploy ONLY `activate` (never `deploy`, `rollback`, or shell access to root)
-echo 'docs-deploy ALL=(root) NOPASSWD: /usr/local/bin/sync-portsip-kb activate *' | sudo tee /etc/sudoers.d/portsip-kb-deploy
+echo 'docs-deploy ALL=(root) NOPASSWD: /usr/local/bin/sync-portsip-kb ^activate [0-9]{8}-[0-9]{6}-[0-9a-f]{7}$' | sudo tee /etc/sudoers.d/portsip-kb-deploy
 sudo chmod 440 /etc/sudoers.d/portsip-kb-deploy
 sudo visudo -c
 ```
@@ -107,7 +114,7 @@ sudo python3 -I /root/portsip-pilot/verify-staging.py
 The first deployment accepts a regular seed map or no map. Keep the release history scoped to one site URL. Prepare a separate same-domain production baseline for cutover. Changing only `HEALTHCHECK_HOST` leaves incompatible staging releases.
 
 1. Establish healthy release A via GitHub Actions or `sudo /usr/local/bin/sync-portsip-kb deploy https://docs.portsip.com`. Expect current A and no previous release.
-2. After a second approved revision passes CI, dispatch the automated release of B to staging. This verifies the release pipeline. A push-triggered staging drill requires separate authorization and a reviewed trigger change. Expect current B, previous A and the map from B. Confirm that a hashed asset unique to A still loads and that concurrent switches serialize on the shared lock.
+2. Publish B through the authorized staging workflow on main. Check current B, previous A and the map from B. Confirm that a hashed asset unique to A still loads and that concurrent switches serialize on the shared lock.
 3. Run `sudo /usr/local/bin/sync-portsip-kb rollback` once. Expect current A, previous B and the map from A. Check the pilot pages again.
 4. At each step record the commit, workflow run when applicable, status, map target and release probe. Confirm that `X-PortSIP-Release` matches the JSON `releaseId` and `siteUrl` equals `https://docs.portsip.com`.
 

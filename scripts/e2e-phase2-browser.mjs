@@ -601,6 +601,11 @@ async function main() {
 
       const info = await cdp.evalJson(`
         const h1 = document.querySelector('article h1')?.textContent?.trim() || '';
+        await document.fonts.ready;
+        const paragraph = getComputedStyle(document.querySelector('article p'));
+        const readingFont = paragraph.fontFamily.includes('Roboto Variable') &&
+          paragraph.fontSize === '16px' && paragraph.lineHeight === '26px' &&
+          [...document.fonts].some(f => f.family.includes('Roboto Variable') && f.status === 'loaded');
         const imgEls = Array.from(document.querySelectorAll('article img'));
         for (const img of imgEls) {
           img.loading = 'eager';
@@ -625,6 +630,7 @@ async function main() {
         return {
           pathname: window.location.pathname,
           h1,
+          readingFont,
           imgCount: imgs.length,
           allImgsLoaded: imgs.every(i => i.complete && i.naturalWidth > 0),
           brokenImgs: imgs.filter(i => !i.complete || i.naturalWidth === 0),
@@ -638,6 +644,7 @@ async function main() {
       `);
 
       let tabSwitchOk = null;
+      assert(info.readingFont, `[Pilot ${doc.path}] Expected a local Roboto face at 16/26`);
       if (doc.expectedTabs) {
         tabSwitchOk = await cdp.evalJson(`
           const tab400 = Array.from(document.querySelectorAll('article ul.tabs li[role="tab"]'))

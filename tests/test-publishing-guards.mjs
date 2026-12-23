@@ -19,7 +19,8 @@ assert.deepEqual(ci.on.pull_request.branches, ['main']);
 assert.deepEqual(ci.permissions, { contents: 'read' });
 assert.doesNotMatch(ciText, /\bsecrets[.[]|^\s*(?:environment|secrets):/im);
 assert.equal(ci.jobs['build-check'].steps.find(step => step.uses?.startsWith('actions/checkout@')).with['persist-credentials'], false);
-assert.deepEqual(Object.keys(release.on), ['workflow_dispatch']);
+assert.deepEqual(Object.keys(release.on).sort(), ['push', 'workflow_dispatch']);
+assert.deepEqual(release.on.push, { branches: ['main'] });
 assert.equal(release.on.workflow_dispatch.inputs.confirm.default, false);
 assert.deepEqual(release.concurrency, { group: 'portsip-kb-deploy', 'cancel-in-progress': false });
 assert.deepEqual(Object.keys(release.jobs).sort(), ['deploy', 'verify']);
@@ -27,23 +28,26 @@ const { verify, deploy } = release.jobs;
 assert.equal(verify.uses, './.github/workflows/pr-check.yml');
 assert.equal(verify.secrets, undefined);
 assert.equal(deploy.needs, 'verify');
-assert.equal(deploy.environment, '${{ inputs.target }}');
+const destination = "${{ github.event_name == 'push' && 'staging' || inputs.target }}";
+assert.equal(deploy.environment, destination);
+assert.equal(verify.with.release_target, destination);
 assert.ok(deploy.if.includes("needs.verify.result == 'success'"));
-const gate = verify.if.trim().split(/\s+&&\s+/);
-assert.deepEqual(gate, [
-  "github.event_name == 'workflow_dispatch'",
-  "github.ref == 'refs/heads/main'",
-  "inputs.confirm == true",
-  "vars.PORTSIP_DEPLOY_ENABLED == 'true'",
-  "(inputs.target == 'staging' || inputs.target == 'production')",
-  "vars.PORTSIP_DEPLOY_TARGET == inputs.target",
-]);
+const gate = verify.if.trim().replace(/\s+/g,' ');
+assert.equal(gate, "github.ref == 'refs/heads/main' && vars.PORTSIP_DEPLOY_ENABLED == 'true' && " +
+  "((github.event_name == 'push' && vars.PORTSIP_DEPLOY_TARGET == 'staging') || " +
+  "(github.event_name == 'workflow_dispatch' && inputs.confirm == true && " +
+  "(inputs.target == 'staging' || inputs.target == 'production') && vars.PORTSIP_DEPLOY_TARGET == inputs.target))");
+const upload = ci.jobs['build-check'].steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
+assert.match(upload.if, /github.event_name == 'push' && inputs.release_target == 'staging'\)/);
+assert.doesNotMatch(upload.if, /pull_request/);
+assert.match(deploy.steps[0].run, /commits\/main/);
+assert.doesNotMatch(deploy.steps.map(s => s.run).join('\n'), /ssh-keyscan|StrictHostKeyChecking=no|--delete/);
 const drill = ci.jobs['build-check'].steps.find(step => step.run?.includes('bash tests/debian13/run.sh'));
 assert.equal(drill?.if, '${{ !inputs.release_target }}');
 const runner = read('tests/debian13/run.sh');
 assert.match(runner, /--network none --add-host docs\.portsip\.com:127\.0\.0\.1/);
 assert.doesNotMatch(runner, /--privileged|--network[= ]host|--publish|docker\.sock/);
-console.log('PASS: CI isolation and manual release controls');
+console.log('PASS: CI isolation, staging-only push and explicit production release controls');
 
 const blockedImages = new Set([
   '7c5a82ac8c8430ab61a17375a297e338024b059bbcf3bfc108764fc0409f4a3f',

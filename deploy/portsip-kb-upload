@@ -1,0 +1,27 @@
+#!/bin/bash
+# Only usable as a forced SSH command with a dedicated, restricted upload key.
+set -eu
+export PATH=/usr/bin:/bin
+umask 027
+incoming=/var/www/portsip-kb/incoming
+rid='[0-9]{8}-[0-9]{6}-[0-9a-f]{7}'
+request=${SSH_ORIGINAL_COMMAND:-}
+[[ "$request" != *$'\n'* && "$request" != *$'\r'* ]] || exit 64
+case "$request" in
+  "prepare "*)
+    [[ "$request" =~ ^prepare\ ($rid)$ ]] || exit 64
+    exec /usr/bin/mkdir -m 0750 -- "$incoming/${BASH_REMATCH[1]}"
+    ;;
+  "rsync --server "*)
+    # Never evaluate the command. Debian's rrsync validates server flags,
+    # rewrites paths relative to incoming/ and forbids downloads and deletes.
+    [[ "$request" =~ ^rsync\ --server\ -[a-zA-Z0-9.]+\ \.\ ($rid)/?$ ]] || exit 64
+    [[ -d "$incoming/${BASH_REMATCH[1]}" && ! -L "$incoming/${BASH_REMATCH[1]}" ]] || exit 66
+    exec /usr/bin/rrsync -wo -no-del -munge "$incoming"
+    ;;
+  "activate "*)
+    [[ "$request" =~ ^activate\ ($rid)$ ]] || exit 64
+    exec /usr/bin/sudo -n /usr/local/bin/sync-portsip-kb activate "${BASH_REMATCH[1]}"
+    ;;
+  *) echo 'Restricted PortSIP KB upload account' >&2; exit 64 ;;
+esac
