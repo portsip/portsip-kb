@@ -3,6 +3,7 @@
 
 # Production build & Docusaurus cache
 /build
+/release-bundle
 /.docusaurus
 /.cache-loader
 

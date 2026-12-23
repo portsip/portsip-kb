@@ -38,6 +38,11 @@ assert.deepEqual(gate, [
   "(inputs.target == 'staging' || inputs.target == 'production')",
   "vars.PORTSIP_DEPLOY_TARGET == inputs.target",
 ]);
+const drill = ci.jobs['build-check'].steps.find(step => step.run?.includes('bash tests/debian13/run.sh'));
+assert.equal(drill?.if, '${{ !inputs.release_target }}');
+const runner = read('tests/debian13/run.sh');
+assert.match(runner, /--network none --add-host docs\.portsip\.com:127\.0\.0\.1/);
+assert.doesNotMatch(runner, /--privileged|--network[= ]host|--publish|docker\.sock/);
 console.log('PASS: CI isolation and manual release controls');
 
 const blockedImages = new Set([

@@ -206,6 +206,39 @@ async function main() {
       pageExternalReqs.length = 0;
     };
 
+    // Check the rendered homepage as well as individual deep links.
+    await cdp.send('Page.navigate', { url: `${BASE_URL}/` });
+    const homeReady = await waitForCondition(cdp,
+      `document.readyState === 'complete' && document.querySelector('header.hero h1')`, 15000);
+    if (!homeReady) throw new Error('Homepage hero did not load');
+    const home = await cdp.evalJson(`
+      const title = document.querySelector('header.hero h1');
+      const logo = document.querySelector('header.hero img');
+      const cards = [...document.querySelectorAll('main a h3')];
+      return {
+        title: title.textContent.trim(),
+        headings: document.querySelectorAll('h1').length,
+        font: getComputedStyle(document.body).fontFamily,
+        bodySize: getComputedStyle(document.body).fontSize,
+        titleSize: getComputedStyle(title).fontSize,
+        gradient: getComputedStyle(title.closest('header')).backgroundImage,
+        logo: logo?.naturalWidth > 0 && logo.width === 100 && logo.height === 100,
+        buttons: document.querySelectorAll('header.hero a.button').length,
+        cards: cards.length,
+        columns: new Set(cards.map(c => Math.round(c.getBoundingClientRect().left))).size,
+        overflow: document.documentElement.scrollWidth > innerWidth
+      };
+    `);
+    results.homepage = home;
+    assert(home.title === 'Welcome to PortSIP Documentation' && home.headings === 1, 'Homepage H1');
+    assert(home.bodySize === '16px' && home.font.startsWith('system-ui') && home.titleSize === '48px',
+      'Homepage typography');
+    assert(home.logo && home.gradient.includes('linear-gradient(135deg') && home.buttons === 2, 'Homepage hero');
+    assert(home.cards === 6 && home.columns === 3 && !home.overflow, 'Homepage desktop grid');
+    assert(!pageErrors.length && !pageFailedReqs.length && !pageExternalReqs.length,
+      `Homepage requests or browser errors: ${JSON.stringify({pageErrors, pageFailedReqs, pageExternalReqs})}`);
+    resetTrackers();
+
     const waitScalarReady = async () => {
       const ok = await waitForCondition(
         cdp,

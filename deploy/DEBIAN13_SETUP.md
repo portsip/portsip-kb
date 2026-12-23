@@ -1,6 +1,17 @@
-# Debian 13 (Trixie) + Nginx Setup Runbook for `portsip-kb` (Phase 2.4)
+# Debian 13 (Trixie) + Nginx Setup Runbook for `portsip-kb` (Phase 2.5 preparation)
 
 This runbook configures a privilege-separated Debian 13 server for `docs.portsip.com` (staging) and `support.portsip.com` (production) with manually authorized GitHub Actions deployment, transactional activation, and verified rollback.
+
+## Isolated rehearsal and its limits
+
+Ordinary [CI](../.github/workflows/pr-check.yml) runs the [Debian 13 drill](../tests/debian13/run.sh) separately from release jobs. Docker downloads the base system and packages at image build time. The test container has only loopback, binds no host ports and mounts the checked input files read-only. The container creates disposable TLS and SSH keys. All traffic for `docs.portsip.com` stays inside the container. No real staging credentials are needed.
+
+- A and B use one build. A adds a unique asset. The main-branch B package is byte-for-byte the CI bundle. PRs use a test-only metadata copy inside the container.
+- A real SSH and rsync upload, restricted sudo, a blocked lock contender, and an Nginx reload exercise the release script. An intentional bad 301 in candidate C must automatically restore B. A manual rollback must then restore A.
+- The server checks all 1,096 active API paths and 656 retired paths after A, B, the rejection of C, and the final rollback. Chromium checks the homepage, six docs, and representative deep links on B.
+- The container uses `nginx -s reload` in place of systemd. The rehearsal cannot verify staging approvals, external routing, real certificates, real credentials, or the target host's systemd service. Reserve the live gate for two distinct approved revisions and verify the full pilot in section 6.
+
+For local reproduction use Linux, Docker, Node 22 and a staging build. From the project root, run the assembly step in `pr-check.yml` to create `release-bundle/`, then run `bash tests/debian13/run.sh`. Keep the bundle out of Git. The setup in `drill.sh` runs exclusively in the disposable test image.
 
 ## 1. Install Required Packages
 
@@ -87,6 +98,12 @@ Scan Markdown, screenshots, links and JSON samples for secrets and personal data
 
 Run `bash tests/test-sync-portsip-kb.sh` in a trusted Linux checkout. Require T1–T36 to pass, including native symlink and FIFO cases T18c and T18d. Windows skips those two checks. The release workflow calls the same CI suite. Manual builds must also pass `node scripts/verify-phase2.mjs` before packaging.
 
+Before enabling release variables, review [verify-staging.py](../scripts/verify-staging.py) and copy it and the frozen audit JSON into a root-owned directory on the staging host. Use a trusted checkout and verify the files against the approved revision. Run the check below after starting Nginx. It fails closed on an unexpected script digest, environment, privileges or TLS listener. It reads the documented simple deploy.env assignments without executing the file. The optional root-only curl config must contain only a single `user = "username:password"` setting. Keep credentials out of the command line and repository.
+
+```bash
+sudo python3 -I /root/portsip-pilot/verify-staging.py
+```
+
 The first deployment accepts a regular seed map or no map. Keep the release history scoped to one site URL. Prepare a separate same-domain production baseline for cutover. Changing only `HEALTHCHECK_HOST` leaves incompatible staging releases.
 
 1. Establish healthy release A via GitHub Actions or `sudo /usr/local/bin/sync-portsip-kb deploy https://docs.portsip.com`. Expect current A and no previous release.
@@ -95,6 +112,11 @@ The first deployment accepts a regular seed map or no map. Keep the release hist
 4. At each step record the commit, workflow run when applicable, status, map target and release probe. Confirm that `X-PortSIP-Release` matches the JSON `releaseId` and `siteUrl` equals `https://docs.portsip.com`.
 
 ```bash
+# Supply release IDs recorded independently from the workflow for the expected releases.
+# First A uses --previous none. Next use B/A and finally A/B.
+sudo python3 -I /root/portsip-pilot/verify-staging.py \
+  --release "$EXPECTED_CURRENT" --previous "$EXPECTED_PREVIOUS" \
+  --audit /root/portsip-pilot/portsip-url-audit.json
 sudo /usr/local/bin/sync-portsip-kb status
 sudo readlink -f /etc/nginx/conf.d/portsip-kb-redirects.map
 sudo -u docs-deploy test ! -w /var/www/portsip-kb/releases

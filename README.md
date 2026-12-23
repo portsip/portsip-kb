@@ -29,6 +29,6 @@ Open [the local homepage](http://localhost:3000/). To test a deep link, try [Ret
 
 ## Validation and release
 
-[Documentation CI](.github/workflows/pr-check.yml) runs on pull requests to `main`, pushes to `main` and manual checks. Ubuntu runs the publication checks, TypeScript, all 36 transaction scenarios, the production build, static and negative tests, Chromium navigation tests and a local package integrity check. See [CONTRIBUTING.md](CONTRIBUTING.md) to reproduce the checks.
+[Documentation CI](.github/workflows/pr-check.yml) runs on pull requests to `main`, pushes to `main` and manual checks. Ubuntu runs the publication checks, TypeScript, all 36 transaction scenarios, the production build, static and negative tests, Chromium navigation tests and a local package integrity check. Direct CI runs also test activation and rollback in a network-isolated [Debian 13 container](tests/debian13/run.sh) using Nginx, TLS and SSH. See [CONTRIBUTING.md](CONTRIBUTING.md) to reproduce the checks.
 
 **A push does not publish the website.** The [release workflow](.github/workflows/deploy-prod.yml) requires an explicitly authorized manual run on `main`. Only its separate release job uses the selected environment's SSH secrets. The [Debian 13 runbook](deploy/DEBIAN13_SETUP.md) describes the release controls and the outstanding Nginx pilot drill. Keep publishing disabled until that drill is authorized.

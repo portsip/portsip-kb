@@ -125,6 +125,13 @@ jobs:
           PY
           (cd release-bundle && sha256sum --check --strict --quiet SHA256SUMS)
 
+      - name: Rehearse Debian 13 Nginx, SSH, lock, bad release and rollback on loopback
+        if: ${{ !inputs.release_target }}
+        timeout-minutes: 14
+        run: |
+          bash tests/debian13/run.sh
+          echo 'Debian 13 isolated pilot passed (A, B, rejected C, rollback A). No live deployment.' >> "$GITHUB_STEP_SUMMARY"
+
       # Direct CI runs test packaging locally. Only a release call exports the bundle.
       - name: Transfer verified bundle to the release job
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.release_target == 'staging' || inputs.release_target == 'production')

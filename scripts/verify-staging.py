@@ -1,0 +1,228 @@
+#!/usr/bin/env python3
+"""Check the Debian 13 pilot on the server, using TLS to loopback only.
+
+No DNS resolution, credential logging, redirects, root shell sourcing or deployment.
+Without --release this only checks the installation and TLS listener.
+"""
+import argparse
+from contextlib import closing
+import base64
+import hashlib
+import http.client
+import json
+import platform
+import os
+from pathlib import Path
+import re
+import secrets
+import shlex
+import socket
+import ssl
+import stat
+import subprocess
+import sys
+
+HOST = "docs.portsip.com"
+ORIGIN = "https://" + HOST
+ROOT = Path("/var/www/portsip-kb")
+SCRIPT = Path("/usr/local/bin/sync-portsip-kb")
+SCRIPT_SHA = "d37c7f7d127529f8e27a70031030d4dc247bd488dc39a498b2f0479c6bd4d413"
+MAP = Path("/etc/nginx/conf.d/portsip-kb-redirects.map")
+API = "/development-portsip/rest-apis"
+GUIDE = "/portsip-communications-solution/portsip-pbx-administration-guide/"
+SAMPLES = [
+    GUIDE + "3-tenant-management/3-tenant-management",
+    GUIDE + "3-tenant-management/3-tenant-management-1",
+    GUIDE + "20-cdr-and-call-recordings/call-history",
+    GUIDE + "20-cdr-and-call-recordings/cdr",
+    "/development-portsip/call-control-api",
+    GUIDE + "1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-im-service",
+]
+DEEP = [
+    API + "/version-22.9.2/administrations/retrieve-network-configurations",
+    API + "/version-22.9.2/get-started/schema",
+    API + "/version-22.9.2/models",
+    API + "/version-22.9/administrations",
+    API + "/version-22.9/models",
+]
+
+
+def check(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def trusted_file(path, mode):
+    info = path.lstat()
+    check(stat.S_ISREG(info.st_mode) and info.st_uid == info.st_gid == 0
+          and stat.S_IMODE(info.st_mode) == mode, f"Check ownership or mode of {path}")
+
+
+def read_config():
+    # Accept the simple KEY=value syntax of deploy.env.example, never execute it.
+    path = Path("/etc/portsip-kb/deploy.env")
+    trusted_file(path, 0o600)
+    config = {}
+    for line in path.read_text().splitlines():
+        fields = shlex.split(line, comments=True)
+        if not fields:
+            continue
+        check(len(fields) == 1 and "=" in fields[0], "Unsupported deploy.env assignment")
+        key, value = fields[0].split("=", 1)
+        check(key not in config, f"Duplicate deploy.env setting: {key}")
+        config[key] = value
+    for key, value in {"HEALTHCHECK_HOST": HOST, "HEALTHCHECK_ADDR": "127.0.0.1",
+                       "HEALTHCHECK_PORT": "443", "HEALTHCHECK_VERIFY_TLS": "1"}.items():
+        check(config.get(key) == value, f"Unexpected staging setting: {key}")
+    check(config.get("SKIP_HEALTHCHECK", "0") == "0", "Skipped health checks")
+    check(not any(key.startswith("PORTSIP_") and key != "PORTSIP_KB_REPO"
+                  for key in config), "Check custom paths manually")
+    # Only the documented root-only curl config with one Basic Auth entry is supported.
+    if config.get("HEALTHCHECK_CURL_CONFIG"):
+        path = Path(config["HEALTHCHECK_CURL_CONFIG"])
+        trusted_file(path, 0o600)
+        lines = [line for line in path.read_text().splitlines()
+                 if line.strip() and not line.lstrip().startswith("#")]
+        check(len(lines) == 1, "Expected a single curl user entry")
+        key, _, value = lines[0].partition("=")
+        parts = shlex.split(value)
+        check(key.strip() == "user" and len(parts) == 1 and ":" in parts[0],
+              "Unsupported curl user entry")
+        return {"Authorization": "Basic " + base64.b64encode(parts[0].encode()).decode()}
+    return {}
+
+
+class LoopbackTLS(http.client.HTTPSConnection):
+    def connect(self):
+        with socket.create_connection(("127.0.0.1", 443), timeout=10) as raw:
+            self.sock = self._context.wrap_socket(raw, server_hostname=HOST)
+
+
+def preflight():
+    check(os.geteuid() == 0, "Run the reviewed checker as root on the staging host")
+    os_info = platform.freedesktop_os_release()
+    check(os_info.get("ID") == "debian" and os_info.get("VERSION_ID") == "13", "Expected Debian 13")
+    trusted_file(SCRIPT, 0o755)
+    check(hashlib.sha256(SCRIPT.read_bytes()).hexdigest() == SCRIPT_SHA, "Script SHA-256 mismatch")
+    auth = read_config()
+    for path in (ROOT, ROOT / "releases", Path("/etc/nginx/conf.d"), SCRIPT, MAP,
+                 Path("/etc/portsip-kb/deploy.env")):
+        check(path.exists(), f"Missing {path}")
+        rc = subprocess.run(["runuser", "-u", "docs-deploy", "--", "test", "-w", path]).returncode
+        check(rc == 1, f"Check docs-deploy permissions on {path}")
+    subprocess.run(["runuser", "-u", "docs-deploy", "--", "test", "-w", ROOT / "incoming"], check=True)
+    check(not os.path.lexists(ROOT / ".tx-in-progress"), "Unfinished transaction")
+    subprocess.run(["nginx", "-t"], check=True)
+    with closing(LoopbackTLS(HOST, context=ssl.create_default_context())) as conn:
+        conn.connect()
+        tls = conn.sock.version()
+    print(f"PASS preflight: Debian 13, script {SCRIPT_SHA[:12]}, permissions, Nginx, {tls} on loopback")
+    return auth
+
+
+def release_dir(rid):
+    check(re.fullmatch(r"[0-9]{8}-[0-9]{6}-[0-9a-f]{7}", rid), "Invalid release ID")
+    directory = ROOT / "releases" / rid
+    check(directory.is_dir() and not directory.is_symlink(), "Invalid release directory")
+    for filename in (".activated", "RELEASE_META.json"):
+        data = json.loads((directory / filename).read_bytes())
+        check(data.get("releaseId") == rid and data.get("siteUrl") == ORIGIN,
+              f"Unexpected release metadata: {rid}/{filename}")
+    return directory
+
+
+def links(rid, previous):
+    directory = release_dir(rid)
+    for link, target in [(ROOT / "current", directory), (MAP, directory / "redirects.map")]:
+        check(link.is_symlink() and link.resolve(strict=True) == target, f"Wrong link: {link}")
+    prior = ROOT / "previous"
+    if previous == "none":
+        check(not os.path.lexists(prior), "Unexpected previous link")
+    else:
+        check(previous != rid and prior.is_symlink() and prior.resolve(strict=True) == release_dir(previous),
+              "Wrong previous link")
+    return directory / "build"
+
+
+def paths(audit):
+    if not audit:
+        return DEEP, [API + "/version-22.0", API + "/version-22.1", API + "/version-22.1/about"]
+    data = json.loads(audit.read_bytes())
+    def flatten(key, count):
+        result = [path for group in data[key].values() for path in group]
+        check(len(result) == len(set(result)) == count, f"Invalid frozen {key} count")
+        check(all(re.fullmatch(r"/development-portsip/rest-apis/version-[a-zA-Z0-9._/-]+", p)
+                  and ".." not in p for p in result), f"Unexpected {key} path")
+        return result
+    active = flatten("activeApiSubpaths", 1096)
+    check(set(DEEP) <= set(active), "Frozen pilot routes missing")
+    return active, flatten("retiredApiPaths", 656)
+
+
+def pilot(conn, auth, args):
+    build = links(args.release, args.previous)
+    active, retired = paths(args.audit)
+    def get(path, status=200, cache="no-cache", file=None):
+        conn.request("GET", path, headers=auth)
+        response = conn.getresponse()
+        body = response.read()
+        check(response.status == status, f"{path} expected {status}, got {response.status}")
+        robots = response.getheader("X-Robots-Tag", "").lower()
+        check({s.strip() for s in robots.split(",")} == {"noindex", "nofollow"}, f"{path} robots")
+        if cache:
+            directives = {c.strip() for c in response.getheader("Cache-Control", "").split(",")}
+            check(directives == set(cache.split(", ")), f"{path} unexpected cache {directives}")
+        if file:
+            check(body == (build / file).read_bytes() and body, f"{path} body mismatch")
+        return response, body
+
+    def probe():
+        response, body = get("/release-meta.json", cache="no-store, no-cache", file="release-meta.json")
+        meta = json.loads(body)
+        check(meta["siteUrl"] == ORIGIN and meta["releaseId"] == args.release
+              and response.getheader("X-PortSIP-Release") == args.release, "Release probe mismatch")
+
+    probe()
+    get("/", file="index.html")
+    get("/search/?q=Twilio", file="search.html")
+    versions = ["22.9.2", "22.9", "22.8", "22.6", "22.5", "22.3", "22.2"]
+    for path in [*SAMPLES, API, *(API + "/version-" + v for v in versions), *active]:
+        get(path, file=path[1:] + ".html")
+    for path in retired:
+        response, _ = get(path, 301, None)
+        check(response.getheader("Location") == ORIGIN + API, f"{path} must redirect directly to {API}")
+    for path in (API + "/version-22.10", API + "/version-22.10/about", "/missing-" + secrets.token_hex(12)):
+        get(path, 404, file="404.html")
+    for ver in versions:
+        spec = "openapi/v" + ver + ".json"
+        get("/" + spec, file=spec)
+    get("/img/portsip-icon.svg", cache="public, max-age=3600, must-revalidate", file="img/portsip-icon.svg")
+    vendor = "vendor/scalar-api-reference.js"
+    get("/" + vendor, cache="public, max-age=86400, must-revalidate", file=vendor)
+    js = next((build / "assets/js").glob("*.js")).relative_to(build).as_posix()
+    get("/" + js, cache="public, max-age=31536000, immutable", file=js)
+    probe()
+    links(args.release, args.previous)
+    print(f"PASS HTTPS {args.release} previous={args.previous}: home, search, 6 guides, 7 roots/specs, "
+          f"{len(active)} deep URLs, {len(retired)} retired URLs, future versions, 404, headers, cache")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--release", help="Expected current release ID")
+    parser.add_argument("--previous", help="Expected previous release ID, or 'none' for A")
+    parser.add_argument("--audit", type=Path, help="Optional frozen portsip-url-audit.json")
+    args = parser.parse_args()
+    if bool(args.release) != bool(args.previous) or (args.audit and not args.release):
+        parser.error("Provide --release and --previous together for a pilot run")
+    auth = preflight()
+    if args.release:
+        with closing(LoopbackTLS(HOST, context=ssl.create_default_context())) as conn:
+            pilot(conn, auth, args)
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError, http.client.HTTPException) as exc:
+        sys.exit(f"FAIL staging verification: {exc}")

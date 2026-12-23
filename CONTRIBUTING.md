@@ -33,6 +33,8 @@ E2E_BASE_URL=http://127.0.0.1:3088 node scripts/e2e-phase2-browser.mjs
 
 Set `CHROME_PATH` if auto-detection fails. On Windows, Git Bash may need `export MSYS=winsymlinks:lnk` for the transaction tests. Linux CI requires real symlink and FIFO rejection in T18c and T18d. A Windows skip cannot satisfy that gate.
 
+Direct CI also rehearses the packaged build with real Nginx and SSH in a disposable Debian 13 container. See the [test scope and prerequisites](deploy/DEBIAN13_SETUP.md#isolated-rehearsal-and-its-limits). Never run the inner container setup script on a host.
+
 ## Release boundary
 
 Pull requests and pushes run checks with read-only repository permissions. Do not add deployment credentials to CI. Keep release secrets in the corresponding protected GitHub environment. Website publication requires separate authorization and the [release procedure](deploy/DEBIAN13_SETUP.md).
