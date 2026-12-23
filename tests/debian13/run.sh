@@ -3,7 +3,11 @@
 set -euo pipefail
 test -f release-bundle/SHA256SUMS
 test -f audit/portsip-url-audit.json
-image="$(docker build --quiet - < tests/debian13/Dockerfile)"
+iid="$(mktemp)"
+trap 'rm -f "$iid"' EXIT
+docker build --progress plain --iidfile "$iid" - < tests/debian13/Dockerfile
+image=$(cat "$iid")
+echo "Starting isolated Debian rehearsal with $image"
 docker run --rm --network none --add-host docs.portsip.com:127.0.0.1 --shm-size=1g \
   --mount "type=bind,src=$PWD/tests/debian13,dst=/test,readonly" \
   --mount "type=bind,src=$PWD/release-bundle,dst=/bundle,readonly" \

@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 # Destructive setup is limited to a fresh disposable CI container.
 set -Eeuo pipefail
-[[ -f /.dockerenv && -f /etc/portsip-ci-container && $EUID == 0 ]]
-[[ "$(ls /sys/class/net)" == lo && ! -e /var/www/portsip-kb && ! -e /etc/portsip-kb ]]
-[[ "$(getent ahostsv4 docs.portsip.com | awk '{print $1}' | sort -u)" == 127.0.0.1 ]]
+stage=isolation
+trap 'echo "::error::Isolated rehearsal failed at $stage (line $LINENO)" >&2' ERR
+# Entrypoint must be PID 1 in this dedicated test image, with no installed site.
+echo "Checking fresh rehearsal container (PID $$, UID $EUID)"
+[[ $$ == 1 && $EUID == 0 && -f /etc/portsip-ci-container ]]
+[[ ! -e /var/www/portsip-kb && ! -e /etc/portsip-kb ]]
+python3 /test/isolation.py
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 export NO_PROXY='*'
 base=/var/www/portsip-kb
 tool=/usr/local/bin/sync-portsip-kb
 lock=/var/lock/portsip-kb-deploy.lock
 stage=bootstrap
-trap 'echo "::error::Isolated rehearsal failed at $stage (line $LINENO)" >&2' ERR
 cat /etc/debian_version
 nginx -v
 node --version

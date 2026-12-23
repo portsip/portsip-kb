@@ -5,10 +5,9 @@ import json
 from pathlib import Path
 import shutil
 
-if (not Path("/etc/portsip-ci-container").is_file()
-        or not Path("/.dockerenv").is_file()
-        or {p.name for p in Path("/sys/class/net").iterdir()} != {"lo"}):
-    raise SystemExit("This fixture is only for the isolated CI container")
+from isolation import check_container
+
+check_container()
 
 meta = json.loads(Path("/bundle/RELEASE_META.json").read_text())
 if meta["siteUrl"] != "https://docs.portsip.com":
