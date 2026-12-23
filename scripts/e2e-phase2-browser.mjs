@@ -214,7 +214,6 @@ async function main() {
     const home = await cdp.evalJson(`
       const title = document.querySelector('header.hero h1');
       const logo = document.querySelector('.navbar__brand img');
-      const artwork = document.querySelector('header.hero svg image');
       const cards = [...document.querySelectorAll('main a h3')];
       return {
         title: title.textContent.trim(),
@@ -224,9 +223,7 @@ async function main() {
         titleSize: getComputedStyle(title).fontSize,
         gradient: getComputedStyle(title.closest('header')).backgroundImage,
         logo: logo?.naturalWidth === 222 && logo.naturalHeight === 108 &&
-          new URL(logo.src).pathname === '/img/portsip-wordmark.png' &&
-          artwork?.getAttribute('href') === '/img/portsip-wordmark.png' &&
-          artwork.getBoundingClientRect().width > 80,
+          new URL(logo.src).pathname === '/img/portsip-wordmark.png',
         buttons: document.querySelectorAll('header.hero a.button').length,
         cards: cards.length,
         columns: new Set(cards.map(c => Math.round(c.getBoundingClientRect().left))).size,
@@ -235,9 +232,42 @@ async function main() {
     `);
     results.homepage = home;
     assert(home.title === 'Welcome to PortSIP Documentation' && home.headings === 1, 'Homepage H1');
-    assert(home.bodySize === '16px' && home.font.startsWith('system-ui') && home.titleSize === '56px',
+    assert(home.bodySize === '16px' && home.font.startsWith('system-ui') && home.titleSize === '52px',
       'Homepage typography');
-    assert(home.logo && home.gradient.includes('radial-gradient') && home.buttons === 2, 'Homepage hero');
+    assert(home.logo && home.buttons === 2, 'Homepage hero');
+    // Verify the image selected by the page CSS, including its local content hash.
+    const banners = await cdp.evalJson(`
+      const root = document.documentElement;
+      const original = root.dataset.theme;
+      const backgrounds = [];
+      try {
+        for (const theme of ['light', 'dark']) {
+          root.dataset.theme = theme;
+          const style = getComputedStyle(document.querySelector('header.hero'));
+          const css = style.backgroundImage;
+          const src = css.match(/url\\("([^"]+)"\\)/)?.[1];
+          if (!src || new URL(src).origin !== location.origin) throw Error('Missing local ' + theme + ' hero');
+          const img = new Image();
+          img.src = src;
+          await img.decode();
+          backgrounds.push({
+            theme, path: new URL(src).pathname,
+            dimensions: [img.naturalWidth, img.naturalHeight],
+            fallback: css.includes('linear-gradient') && style.textAlign === 'center',
+          });
+        }
+      } finally {
+        if (original == null) delete root.dataset.theme;
+        else root.dataset.theme = original;
+      }
+      return backgrounds;
+    `);
+    results.homepage.banners = banners;
+    for (const banner of banners) {
+      const file = new RegExp('^/assets/images/hero-bg-' + banner.theme + '-[a-f0-9]{8,}[.]webp$');
+      assert(file.test(banner.path) && banner.dimensions.join('x') === '1344x756' && banner.fallback,
+        'Homepage banner: ' + JSON.stringify(banner));
+    }
     assert(home.cards === 6 && home.columns === 3 && !home.overflow, 'Homepage desktop grid');
     assert(!pageErrors.length && !pageFailedReqs.length && !pageExternalReqs.length,
       `Homepage requests or browser errors: ${JSON.stringify({pageErrors, pageFailedReqs, pageExternalReqs})}`);

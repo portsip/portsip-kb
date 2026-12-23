@@ -53,7 +53,7 @@ openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=PortSIP-CI-Only \
 openssl req -newkey rsa:2048 -nodes -subj /CN=docs.portsip.com \
   -keyout "$cert/privkey.pem" -out /root/server.csr 2>/dev/null
 openssl x509 -req -in /root/server.csr -days 1 -CA "$ca" -CAkey /root/ca.key -CAcreateserial \
-  -extfile <(printf '%s\n' 'subjectAltName=DNS:docs.portsip.com' 'extendedKeyUsage=serverAuth' \
+  -extfile <(printf '%s\n' 'subjectAltName=DNS:docs.portsip.com,DNS:support.portsip.com' 'extendedKeyUsage=serverAuth' \
     'keyUsage=critical,digitalSignature,keyEncipherment' 'basicConstraints=critical,CA:FALSE' \
     'subjectKeyIdentifier=hash' 'authorityKeyIdentifier=keyid:always') \
   -out "$cert/fullchain.pem"
@@ -136,6 +136,7 @@ wait "$holder"
 stage=second
 wait "$publisher"
 verify "$b" "$a"
+bash /test/verify-http.sh staging
 echo '::notice::Debian 13 TLS and SSH passed for A and B, lock and old asset verified'
 
 stage=browser
@@ -158,3 +159,13 @@ stage=rollback
 "$tool" rollback
 verify "$a" "$b"
 echo '::notice::Chromium passed. Rejected C and rolled back to A, previous B, map A. Four HTTPS checks each passed 1096 active and 656 retired URLs.'
+
+# Only replace the vhost inside the disposable, network-isolated container.
+# The checked bundle stays a staging fixture. No production release is created.
+stage=production-template
+ln -s "$cert" /etc/letsencrypt/live/support.portsip.com
+install -m 644 /config/nginx-prod.conf /etc/nginx/sites-available/portsip-kb.conf
+nginx -t 2>&1 | tee /tmp/nginx-production-test.log
+if grep -qi deprecated /tmp/nginx-production-test.log; then exit 1; fi
+nginx -s reload
+bash /test/verify-http.sh production

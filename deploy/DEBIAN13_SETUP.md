@@ -9,6 +9,7 @@ Ordinary [CI](../.github/workflows/pr-check.yml) runs the [Debian 13 drill](../t
 - A and B use one build. A adds a unique asset. The main-branch B package is byte-for-byte the CI bundle. PRs use a test-only metadata copy inside the container.
 - A real SSH and rsync upload, restricted sudo, a blocked lock contender, and an Nginx reload exercise the release script. An intentional bad 301 in candidate C must automatically restore B. A manual rollback must then restore A.
 - The server checks all 1,509 retained URLs, both license aliases and the 656 retired paths after A, B, the rejection of C, and the final rollback. Chromium checks the homepage, six docs, and representative deep links on B.
+- The [HTTP checks](../tests/debian13/verify-http.sh) exercise both Nginx templates over HTTP/2. After rollback the container loads the production template using its disposable certificate. Curl pins both domains to loopback. The bundle remains a staging fixture. Verify production sitemap entries separately using a build with `SITE_URL=https://support.portsip.com`.
 - The container uses `nginx -s reload` in place of systemd. The rehearsal cannot verify staging approvals, external routing, real certificates, real credentials, or the target host's systemd service. Reserve the live gate for two distinct approved revisions and verify the full pilot in section 6.
 
 For local reproduction use Linux, Docker, Node 22 and a staging build. From the project root, run the assembly step in `pr-check.yml` to create `release-bundle/`, then run `bash tests/debian13/run.sh`. Keep the bundle out of Git. The setup in `drill.sh` runs exclusively in the disposable test image.
@@ -71,6 +72,10 @@ sudo chmod 750 /var/www/portsip-kb/repo /var/www/portsip-kb/builder-staging
 
 ## 4. Install Root-Owned Script, Server Config & Restricted Sudoers
 
+The commands below are for a new installation. An Actions release publishes the site and redirect data only. It leaves the host's root-owned script, checker and Nginx configuration in place.
+
+For an existing host, review the changes first. Preserve the host's TLS paths, listeners, credentials, sudoers and active redirect map. Back up the installed script and checker together. With writers paused and the deployment lock held, install the reviewed `deploy/sync-portsip-kb.sh` and the matching `scripts/verify-staging.py` from one revision. Verify the installed script against the checker's single `SCRIPT_SHA`. Run the preflight and full check in section 6. If either fails, restore the previous pair. Keep using the original matching checker on hosts awaiting this maintenance.
+
 ```bash
 sudo install -o root -g root -m 755 deploy/sync-portsip-kb.sh /usr/local/bin/sync-portsip-kb
 sudo install -o root -g root -m 600 deploy/deploy.env.example /etc/portsip-kb/deploy.env
@@ -103,7 +108,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 Scan Markdown, screenshots, links and JSON samples for secrets and personal data before making the repository public. Complete the release controls in section 3 before an authorized staging drill. For private repositories, give the builder read access if using manual builds.
 
-Run `bash tests/test-sync-portsip-kb.sh` in a trusted Linux checkout. Require T1–T36 to pass, including native symlink and FIFO cases T18c and T18d. Windows skips those two checks. The release workflow calls the same CI suite. Manual builds must also pass `node scripts/verify-phase2.mjs` before packaging.
+Run `bash tests/test-sync-portsip-kb.sh` in a trusted Linux checkout. Require T1–T36 to pass, including the native symlink and FIFO cases T18c and T18d and the manual build failure case T19b. Windows skips the two native checks. Manual builds run `node scripts/verify-phase2.mjs` followed by `node scripts/verify-migration.mjs` with the same exported `SITE_URL` as the build. Either failure stops packaging and activation.
 
 Before enabling release variables, review [verify-staging.py](../scripts/verify-staging.py) and copy it and the frozen audit JSON into a root-owned directory on the staging host. Use a trusted checkout and verify the files against the approved revision. Run the check below after starting Nginx. It fails closed on an unexpected script digest, environment, privileges or TLS listener. It reads the documented simple deploy.env assignments without executing the file. The optional root-only curl config must contain only a single `user = "username:password"` setting. Keep credentials out of the command line and repository.
 
@@ -152,3 +157,9 @@ Inspect `sudo /usr/local/bin/sync-portsip-kb status`. After addressing reported 
 ## Full staging check
 
 For a complete release, install the reviewed verifier and invoke it with `--full` together with the existing `--release`, `--previous` and `--audit` arguments. It uses verified loopback TLS and checks the content of all 1,509 retained pages, all 656 retired redirects, both license aliases, the search index, metadata, real 404s and cache headers. On the staging host, adapt the certificate paths and IPv4/IPv6 listeners to the provisioned virtual host. Keep its server name independent of the company homepage.
+
+## Compression and crawler checks
+
+Both HTTPS content servers use [Nginx gzip](https://nginx.org/en/docs/http/ngx_http_gzip_module.html) at server scope, including JSON in the root location. Keep the existing cache policies. On a host with a separate `/search-index.json` override, merge the server-level settings and remove redundant compression directives only after reviewing the local overrides. Test the configuration with `nginx -t` before reload.
+
+For each site, request `/search-index.json`, `/openapi/v22.9.2.json` and `/vendor/scalar-api-reference.js` with `Accept-Encoding: gzip`. Expect `Content-Encoding: gzip`, `Vary: Accept-Encoding` and identical content after decompression. The [HTTP/2 directive](https://nginx.org/en/docs/http/ngx_http_v2_module.html#http2) applies separately to each TLS server. Staging returns `noindex, nofollow` even on its 404 for `/robots.txt`. Only the production host serves the [robots.txt sitemap declaration](https://developers.google.com/search/docs/crawling-indexing/robots/create-robots-txt) pointing to `https://support.portsip.com/sitemap.xml`.

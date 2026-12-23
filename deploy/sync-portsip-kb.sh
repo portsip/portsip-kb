@@ -1181,9 +1181,12 @@ cmd_deploy() {
       SHORT_SHA="${FULL_SHA:0:7}"
       RELEASE_ID="$(date -u +%Y%m%d-%H%M%S)-${SHORT_SHA}"
 
-      SITE_URL="${PORTSIP_SITE_URL}" npm ci
-      SITE_URL="${PORTSIP_SITE_URL}" npm run build
+      # Use the same origin for building and verifying every canonical link.
+      export SITE_URL="${PORTSIP_SITE_URL}"
+      npm ci
+      npm run build
       node "${PORTSIP_REPO_DIR}/scripts/verify-phase2.mjs" >&2
+      node "${PORTSIP_REPO_DIR}/scripts/verify-migration.mjs" >&2
 
       STAGE_OUT="${PORTSIP_BUILDER_STAGING}/${RELEASE_ID}"
       rm -rf "${STAGE_OUT}"

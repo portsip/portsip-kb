@@ -452,6 +452,61 @@ assert_eq "T19 current activated from builder-staging" "$(rel_name "${CURRENT_LI
 assert_eq "T19 incoming stayed completely empty" "$(ls -A "${INCOMING_DIR}" | wc -l | tr -d ' ')" "0"
 echo "PASS T19: Manual builder-staging path activates cleanly without touching incoming/"
 
+# T19b: exercise cmd_deploy itself. Only the checkout and build tools are doubles.
+# Run the real builder shell, its -e gate, metadata and packaging in a fresh sandbox.
+(
+  export MANUAL_TRACE="$TMP_ROOT/manual.trace"
+  REPO_DIR="$TMP_ROOT/manual-repo"
+  REPO_URL="$TMP_ROOT/no-remote"
+  BUILDER_STAGING_DIR="$TMP_ROOT/manual-output"
+  mkdir -p "$REPO_DIR"/{.git,deploy,build} "$TMP_ROOT/manual-bin"
+  cp "$REPO_ROOT/deploy/redirects.json" "$REPO_DIR/deploy/"
+  export PATH="$TMP_ROOT/manual-bin:$PATH"
+  cat > "$TMP_ROOT/manual-bin/git" <<'SH'
+#!/usr/bin/env bash
+if [[ $1 == rev-parse ]]; then printf '%040d\n' 123; fi
+SH
+  cat > "$TMP_ROOT/manual-bin/npm" <<'SH'
+#!/usr/bin/env bash
+echo "npm $* $SITE_URL" >> "$MANUAL_TRACE"
+SH
+  cat > "$TMP_ROOT/manual-bin/node" <<'SH'
+#!/usr/bin/env bash
+echo "${1##*/} $SITE_URL" >> "$MANUAL_TRACE"
+if [[ $1 == */verify-migration.mjs && $FAIL_MIGRATION == 1 ]]; then exit 17; fi
+SH
+  chmod +x "$TMP_ROOT"/manual-bin/*
+  id() { [[ "$1" == "$BUILD_USER" ]]; }
+  chown() { :; }
+  recover_unfinished_transaction() { :; }
+  runuser() {
+    [[ $1 == -u && $2 == "$BUILD_USER" && $3 == -- && $4 == env ]] || exit 1
+    shift 3
+    "$@"
+  }
+  activate_from_root() {
+    [[ $1 == "$BUILDER_STAGING_DIR" && -s $1/$2/SHA256SUMS ]] || exit 1
+    echo activated >> "$MANUAL_TRACE"
+  }
+  export SITE_URL=https://docs.portsip.com FAIL_MIGRATION=1
+  host=https://support.portsip.com
+  expected="npm ci $host
+npm run build $host
+verify-phase2.mjs $host
+verify-migration.mjs $host"
+  if (cmd_deploy "$host") >"$TMP_ROOT/manual.log" 2>&1; then
+    echo "FAIL T19b: failed migration gate accepted"; exit 1
+  fi
+  assert_eq 'T19b both checks use production origin' "$(cat "$MANUAL_TRACE")" "$expected"
+  [[ -z "$(ls -A "$BUILDER_STAGING_DIR")" ]]
+  : > "$MANUAL_TRACE"
+  export FAIL_MIGRATION=0
+  cmd_deploy "$host"
+  assert_eq 'T19b activation follows migration' "$(cat "$MANUAL_TRACE")" "$expected
+activated"
+)
+echo "PASS T19b: Manual builds use the target origin and abort before packaging on migration failure"
+
 # ==============================================================================
 # PHASE 2.2 NEW FAULT-INJECTION TESTS (T20 - T26)
 # ==============================================================================

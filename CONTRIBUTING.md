@@ -21,6 +21,7 @@ npm run typecheck
 bash tests/test-sync-portsip-kb.sh
 npm run build
 node scripts/verify-phase2.mjs
+node scripts/verify-migration.mjs
 node tests/test-verify-phase2-negatives.mjs
 npm run serve -- --host 127.0.0.1 --port 3088 --no-open
 ```

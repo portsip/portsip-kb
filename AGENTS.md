@@ -62,7 +62,7 @@ Match [`./audit/docs-portsip-preview.html`](./audit/docs-portsip-preview.html) a
 - **Colors**:
   - Light (default): `--ifm-color-primary: #3884ff` (`dark: #1a6ff7`, `darker: #0d62f0`, `darkest: #0a4fc5`, `light: #5699ff`), surface `#ffffff`, text `#1c1e21`, muted `#606770`, border `#ebedf0`, footer `#303846`.
   - Dark (`[data-theme='dark']`): `--ifm-color-primary: #5699ff`, bg `#1a1a1a`, surface/card/navbar `#242526`, text `#e3e3e3`, muted `#dadde1`, border `#444950`, footer `#1a1a1a`.
-- **Hero** uses the [official PortSIP wordmark](https://www.portsip.com/wp-content/uploads/2024/05/logo_V22_1.png) served locally in the navbar and the platform illustration. Keep the blue background, two-tone heading, both guide links and responsive light/dark layouts.
+- **Hero** uses the local `hero-bg-light.webp` and `hero-bg-dark.webp` backgrounds, centered text, gradient fallback and two guide links. Keep the [official PortSIP wordmark](https://www.portsip.com/wp-content/uploads/2024/05/logo_V22_1.png) in the navbar.
 - **PBX navigation** includes Administration, Cluster, High Availability, Tutorials, and App Guides. The latter references the five existing app entry points. Keep the 11 standalone articles defined in `scripts/prepare-guides.mjs` available at their original URLs and in search, outside sidebar listings.
 - **6-Card Grid**: Centered `40px` header, 3×2 grid (`1140px`/`1320px`), `12px` radius, `2rem` padding, `1px solid var(--ifm-color-emphasis-200)` (no top/left stripe), `56×56` rounded-`14px` icon badge, 6 exact accents (`#27AAE1`, `#F59E0B`, `#8B5CF6`, `#34A574`, `#375C93`, `#EC4899`).
 - **Inner Doc Pages**: Article `h1` is `40px / 700 / #3884ff`, `h2` is `32px / 600`, `p` / `li` / `.menu__link` / `.navbar__link` are `16px`.

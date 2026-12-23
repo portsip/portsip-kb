@@ -11,6 +11,10 @@ import { transformGitbookMarkdown } from '../scripts/lib/gitbook-transform.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const read = name => fs.readFileSync(path.join(root, name), 'utf8');
+const pinned = read('scripts/verify-staging.py').match(/^SCRIPT_SHA = "([a-f0-9]{64})"$/m)?.[1];
+const script = fs.readFileSync(path.join(root, 'deploy/sync-portsip-kb.sh'));
+assert.equal(createHash('sha256').update(script).digest('hex'), pinned,
+  'Review the deploy script and update the matching verifier pin before release');
 const ciText = read('.github/workflows/pr-check.yml');
 const ci = yaml.load(ciText);
 const release = yaml.load(read('.github/workflows/deploy-prod.yml'));
