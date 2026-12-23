@@ -1,6 +1,6 @@
 # Contributing to PortSIP documentation
 
-Start with the [local preview](README.md#preview-locally). Create a branch from `main` and open a pull request with the URLs you changed and the checks you ran. Use synthetic data in examples and attach only sanitized screenshots.
+Start with the [local preview](DEVELOPMENT.md#preview-locally). Create a branch from `main` and open a pull request with the URLs you changed and the checks you ran. Use synthetic data in examples and attach only sanitized screenshots.
 
 ## Writing and migration
 

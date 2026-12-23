@@ -1,40 +1,53 @@
-# PortSIP Knowledge Base
+# What is PortSIP?
 
-[![Documentation CI](https://github.com/portsip/portsip-kb/actions/workflows/pr-check.yml/badge.svg?branch=main&event=push)](https://github.com/portsip/portsip-kb/actions/workflows/pr-check.yml)
+### An All-in-One Platform for Cloud PBX, UCaaS, CPaaS, and CCaaS Providers
 
-This Docusaurus 3 site includes 405 guides, a homepage, seven self-hosted Scalar API references and 1,096 compatible API deep links. The [staging site](https://docs.portsip.com/) serves the most recent approved release. The legacy support domain remains separate.
+[PortSIP ](https://www.portsip.com)is a powerful, all-in-one Unified Communications platform purpose-built for service providers and modern enterprises. It brings together voice, video, messaging, SMS, WhatsApp, video meetings, AI transcription, CRM integration, contact center capabilities, and team collaboration into a single, tightly integrated solution.
 
-## Preview locally
+Unlike fragmented communication stacks that rely on multiple vendors and complex integrations, PortSIP delivers everything out of the box—reducing operational complexity while accelerating time to market.
 
-Use Git, Node.js 22 and npm. A fresh checkout contains the complete documentation and the self-hosted Scalar bundle.
+<figure><img src="https://www.portsip.com/wp-content/uploads/2024/12/portsip-one-all-5.png" alt=""><figcaption></figcaption></figure>
 
-```bash
-git clone https://github.com/portsip/portsip-kb.git
-cd portsip-kb
-npm ci
-npm start
-```
+### Built for Productivity. Designed for Scale.
 
-Open [the local homepage](http://localhost:3000/). To test a deep link, try [Retrieve network configurations](http://localhost:3000/development-portsip/rest-apis/version-22.9.2/administrations/retrieve-network-configurations). Refresh the page and check that Scalar still selects the operation.
+PortSIP PBX is engineered to help organizations work smarter and serve customers better. Acting as both a **real-time business productivity platform** and a **customer experience engine**, PortSIP ensures that every interaction—internal or external—is seamless, contextual, and actionable.
 
-## Where to work
+With **real-time synchronization across all devices**, users can communicate effortlessly from anywhere, on any device, without disruption. Whether on desktop, mobile, or web, conversations, presence, messages, and call history stay perfectly in sync.
 
-| Path | Purpose |
-| --- | --- |
-| [docs](docs/) and [sidebars.ts](sidebars.ts) | Guides, stable slugs and navigation |
-| [src/pages](src/pages/) and [src/css](src/css/) | Homepage and theme |
-| [OpenAPI versions](data/openapi-versions.json) and [specifications](static/openapi/) | Seven versioned specifications. v22.9 has 707 operations and v22.9.2 has 709. |
-| [Legacy routes](data/api-legacy-routes.json) and [compatibility plugin](plugins/portsip-api-compat-routes/) | Direct navigation for 1,096 active API URLs |
-| [Frozen URL inventory](audit/portsip-url-audit.json) | Migration acceptance baseline. Keep it independent of generated output. |
+***
 
-## Migration and future edits
+### One Platform. Endless Possibilities.
 
-The [URL manifest](data/url-manifest.json) records the frozen GitBook source, canonical path, document file and sidebar parent. Edit the Markdown files directly for normal maintenance. Running the bulk importer again replaces the imported text, so use it only in a clean, separate checkout with the reviewed source snapshot. The application and CI have no runtime dependency on that snapshot.
+PortSIP is more than a PBX—it is a **complete communications ecosystem**, including:
 
-For an offline import check, point `PORTSIP_GITBOOK_ROOT` at the original checkout and `PORTSIP_MEDIA_CACHE` at the 11 reviewed images in [the remote asset manifest](data/remote-images.json). Run `node scripts/audit-migration.mjs` and `node scripts/prepare-guides.mjs`. Only the latter's explicit `--write` option generates pages and assets. The media policy uses source digests and region coordinates. Review new screenshots and examples for credentials and private data before making them public.
+* **Multi-platform client apps** (Windows, macOS, iOS, Android, WebRTC, and Teams Phone)
+* **SDKs** for building custom voice, video, and messaging applications
+* **Open APIs, Webhooks, and PUB/SUB** for deep integrations and automation
+* **AI-powered capabilities**, including call and voicemail transcription
+* **Built-in Contact Center** and **CCaaS features**
+* **Native CRM integrations** to unify communications and customer data
+* **OpenID Connect and SAML 2.0** User Synchronization and SSO
 
-## Validation and release
+This open and extensible architecture gives service providers full control to differentiate, customize, and innovate without vendor lock-in.
 
-[Documentation CI](.github/workflows/pr-check.yml) runs on pull requests to `main`, pushes to `main` and manual checks. Ubuntu runs the publication checks, TypeScript, all 36 transaction scenarios, the production build, static and negative tests, Chromium navigation tests and a local package integrity check. Direct CI runs also test activation and rollback in a network-isolated [Debian 13 container](tests/debian13/run.sh) using Nginx, TLS and SSH. See [CONTRIBUTING.md](CONTRIBUTING.md) to reproduce the checks.
+***
 
-When enabled for staging, the [release workflow](.github/workflows/deploy-prod.yml) verifies pushes to `main` and deploys the verified bundle to [docs.portsip.com](https://docs.portsip.com/) subject to environment protection rules. Only manual releases can target production. See the [Debian 13 runbook](deploy/DEBIAN13_SETUP.md) for the restricted uploader, release switches and rollback steps.
+### Purpose-Built for Service Providers
+
+Whether you are:
+
+* A Cloud PBX provider
+* An MVNO looking to deliver UCaaS
+* A cloud communications provider launching CPaaS
+* A contact center operator building CCaaS offerings
+
+PortSIP PBX provides a **carrier-grade, multi-tenant architecture** designed for performance, scalability, and reliability. It enables you to launch quickly, operate efficiently, and scale confidently as your customer base grows.
+
+***
+
+Here are some of our key products:
+
+* [PortSIP PBX](https://www.portsip.com/portsip-pbx/)
+* [PortSIP ONE App](https://www.portsip.com/portsip-one)
+* [PortSIP VoIP SDK](https://www.portsip.com/portsip-voip-sdk/)
+
