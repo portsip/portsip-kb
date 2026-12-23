@@ -213,7 +213,8 @@ async function main() {
     if (!homeReady) throw new Error('Homepage hero did not load');
     const home = await cdp.evalJson(`
       const title = document.querySelector('header.hero h1');
-      const logo = document.querySelector('header.hero img');
+      const logo = document.querySelector('.navbar__brand img');
+      const artwork = document.querySelector('header.hero svg image');
       const cards = [...document.querySelectorAll('main a h3')];
       return {
         title: title.textContent.trim(),
@@ -222,7 +223,10 @@ async function main() {
         bodySize: getComputedStyle(document.body).fontSize,
         titleSize: getComputedStyle(title).fontSize,
         gradient: getComputedStyle(title.closest('header')).backgroundImage,
-        logo: logo?.naturalWidth > 0 && logo.width === 100 && logo.height === 100,
+        logo: logo?.naturalWidth === 222 && logo.naturalHeight === 108 &&
+          new URL(logo.src).pathname === '/img/portsip-wordmark.png' &&
+          artwork?.getAttribute('href') === '/img/portsip-wordmark.png' &&
+          artwork.getBoundingClientRect().width > 80,
         buttons: document.querySelectorAll('header.hero a.button').length,
         cards: cards.length,
         columns: new Set(cards.map(c => Math.round(c.getBoundingClientRect().left))).size,
@@ -231,9 +235,9 @@ async function main() {
     `);
     results.homepage = home;
     assert(home.title === 'Welcome to PortSIP Documentation' && home.headings === 1, 'Homepage H1');
-    assert(home.bodySize === '16px' && home.font.startsWith('system-ui') && home.titleSize === '48px',
+    assert(home.bodySize === '16px' && home.font.startsWith('system-ui') && home.titleSize === '56px',
       'Homepage typography');
-    assert(home.logo && home.gradient.includes('linear-gradient(135deg') && home.buttons === 2, 'Homepage hero');
+    assert(home.logo && home.gradient.includes('radial-gradient') && home.buttons === 2, 'Homepage hero');
     assert(home.cards === 6 && home.columns === 3 && !home.overflow, 'Homepage desktop grid');
     assert(!pageErrors.length && !pageFailedReqs.length && !pageExternalReqs.length,
       `Homepage requests or browser errors: ${JSON.stringify({pageErrors, pageFailedReqs, pageExternalReqs})}`);
@@ -644,6 +648,20 @@ async function main() {
       `);
 
       let tabSwitchOk = null;
+      if (doc.expectedH1 === 'Install IM Service') {
+        const appLinks = await cdp.evalJson(`
+          const groups = [...document.querySelectorAll('aside nav.menu > ul > li')];
+          const app = groups.find(li => li.querySelector('a')?.textContent.trim() === 'App Guides');
+          app?.querySelector('a')?.click();
+          await new Promise(r => setTimeout(r, 500));
+          return [...(app?.querySelectorAll('a[href^="/apps-guides/"]') || [])]
+            .map(a => a.getAttribute('href'));
+        `);
+        const expected = ['summary-of-changes', 'portsip-one-desktop-app', 'portsip-one-mobile-app',
+          'portsip-one-for-microsoft-teams', 'portsip-softphone'];
+        assert(appLinks.length === expected.length &&
+          expected.every(slug => appLinks.includes('/apps-guides/' + slug)), 'App Guides navigation');
+      }
       assert(info.readingFont, `[Pilot ${doc.path}] Expected a local Roboto face at 16/26`);
       if (doc.expectedTabs) {
         tabSwitchOk = await cdp.evalJson(`

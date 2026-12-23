@@ -1,6 +1,7 @@
 ---
 title: "CPaaS vs. UCaaS: What’s the Difference and How to Choose?"
 slug: "/portsip-communications-solution/cpaas-vs.-ucaas-whats-the-difference-and-how-to-choose"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # CPaaS vs. UCaaS: What’s the Difference and How to Choose?

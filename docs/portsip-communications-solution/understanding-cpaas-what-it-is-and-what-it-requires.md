@@ -1,6 +1,7 @@
 ---
 title: "Understanding CPaaS: What it is and What it Requires"
 slug: "/portsip-communications-solution/understanding-cpaas-what-it-is-and-what-it-requires"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # Understanding CPaaS: What it is and What it Requires

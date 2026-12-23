@@ -1,6 +1,7 @@
 ---
 title: "Simplifying Unified Communications with WebRTC and SIP"
 slug: "/portsip-communications-solution/simplifying-unified-communications-with-webrtc-and-sip"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # Simplifying Unified Communications with WebRTC and SIP

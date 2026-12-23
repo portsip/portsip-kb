@@ -446,8 +446,6 @@ const sidebars: SidebarsConfig = {
         "portsip-communications-solution/portsip-pbx-administration-guide/37-voicemail"
       ]
     },
-    "portsip-communications-solution/cloud-pbx-phone-system-for-service-providers",
-    "portsip-communications-solution/the-advantages-of-portsip-pbx-vs.-other-pbxs",
     {
       "type": "category",
       "label": "PBX Cluster (v22.x)",
@@ -560,15 +558,33 @@ const sidebars: SidebarsConfig = {
         "portsip-communications-solution/tutorials/system-service-extension-numbers"
       ]
     },
-    "portsip-communications-solution/virtual-agent-of-ai-contact-center",
-    "portsip-communications-solution/scale-profit-own-7-critical-keys-to-unlocking-white-label-ucaas-success-with-portsip",
-    "portsip-communications-solution/simplifying-unified-communications-with-webrtc-and-sip",
-    "portsip-communications-solution/cpaas-vs.-ucaas-whats-the-difference-and-how-to-choose",
-    "portsip-communications-solution/what-is-cpaas-communications-platform-as-a-service-explained",
-    "portsip-communications-solution/ucaas-is-unified-communications-as-a-service",
-    "portsip-communications-solution/understanding-cpaas-what-it-is-and-what-it-requires",
-    "portsip-communications-solution/softphone",
-    "portsip-communications-solution/ccaas"
+    {
+      "type": "category",
+      "label": "App Guides",
+      "collapsed": true,
+      "items": [
+        {
+          "type": "ref",
+          "id": "apps-guides/summary-of-changes"
+        },
+        {
+          "type": "ref",
+          "id": "apps-guides/portsip-one-app/portsip-one-desktop-app"
+        },
+        {
+          "type": "ref",
+          "id": "apps-guides/portsip-one-mobile-app"
+        },
+        {
+          "type": "ref",
+          "id": "apps-guides/portsip-one-for-microsoft-teams"
+        },
+        {
+          "type": "ref",
+          "id": "apps-guides/portsip-softphone"
+        }
+      ]
+    }
   ],
   "sipTrunksSidebar": [
     {

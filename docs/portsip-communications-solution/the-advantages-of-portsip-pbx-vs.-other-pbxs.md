@@ -1,6 +1,7 @@
 ---
 title: "The Advantages of PortSIP PBX vs. Other PBXs"
 slug: "/portsip-communications-solution/the-advantages-of-portsip-pbx-vs.-other-pbxs"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # The Advantages of PortSIP PBX vs. Other PBXs

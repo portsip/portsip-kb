@@ -1,6 +1,7 @@
 ---
 title: "What is CCaaS(Contact Center as a Service)?"
 slug: "/portsip-communications-solution/ccaas"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # What is CCaaS(Contact Center as a Service)?

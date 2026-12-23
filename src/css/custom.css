@@ -67,10 +67,18 @@
   flex-shrink: 0;
 }
 
-.navbar__title {
-  overflow: visible;
-  text-overflow: clip;
-  white-space: nowrap;
+.navbar__logo {
+  height: 42px;
+  margin-right: 0;
+}
+
+.navbar__logo img {
+  width: 86px;
+  object-fit: contain;
+}
+
+[data-theme='dark'] .navbar__logo img {
+  filter: brightness(1.42);
 }
 
 .navbar__link {

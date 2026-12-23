@@ -2,6 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import Layout from '@theme/Layout';
+import PlatformIllustration from '../components/PlatformIllustration';
 import AboutPortSIP from '../content/about.md';
 import styles from './index.module.css';
 
@@ -94,32 +95,34 @@ const DOC_SECTIONS: DocSectionCard[] = [
 
 function HomepageHero() {
   return (
-    <header className={clsx('hero hero--primary', styles.heroBanner)}>
-      <div className="container">
-        <img
-          src="/img/portsip-icon.svg"
-          alt="PortSIP Logo"
-          className={styles.heroLogo}
-        />
-        <h1 className={clsx('hero__title', styles.heroTitle)}>
-          Welcome to PortSIP Documentation
-        </h1>
-        <p className={clsx('hero__subtitle', styles.heroSubtitle)}>
-          Everything you need to deploy, operate, and build with PortSIP — a
-          native, carrier-grade Cloud PBX, SBC, Contact Center, and Open API
-          platform
-        </p>
-        <div className={styles.buttons}>
-          <Link
-            className={clsx('button button--primary button--lg', styles.primaryButton)}
-            to="/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-portsip-pbx">
-            Get Started
-          </Link>
-          <Link
-            className={clsx('button button--secondary button--lg', styles.secondaryButton)}
-            to="/portsip-communications-solution/portsip-pbx-administration-guide/overview">
-            PBX Admin Guide
-          </Link>
+    <header className={clsx('hero', styles.heroBanner)}>
+      <div className={clsx('container', styles.heroContent)}>
+        <div className={styles.heroCopy}>
+          <h1 className={clsx('hero__title', styles.heroTitle)}>
+            Welcome to PortSIP <span>Documentation</span>
+          </h1>
+          <p className={clsx('hero__subtitle', styles.heroSubtitle)}>
+            Deploy PortSIP PBX and SBC, configure your contact center, and build
+            integrations with the REST API.
+          </p>
+          <div className={styles.buttons}>
+            <Link
+              className={clsx('button', styles.primaryButton)}
+              to="/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-portsip-pbx">
+              Get Started
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M4 12h16m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </Link>
+            <Link
+              className={clsx('button', styles.secondaryButton)}
+              to="/portsip-communications-solution/portsip-pbx-administration-guide/overview">
+              PBX Admin Guide
+            </Link>
+          </div>
+        </div>
+        <div className={styles.heroArt}>
+          <PlatformIllustration />
         </div>
       </div>
     </header>

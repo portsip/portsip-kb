@@ -51,6 +51,7 @@ export function transformGitbookMarkdown({
   staticImgDir,
   title,
   slug,
+  displayedSidebar,
   assetSubdir = 'migrated',
   linkMap = {},
   anchorOverrides = {},
@@ -289,6 +290,7 @@ export function transformGitbookMarkdown({
     {
       title,
       slug,
+      displayed_sidebar: displayedSidebar,
     },
     { lineWidth: 1000, quotingType: '"', forceQuotes: true },
   );

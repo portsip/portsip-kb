@@ -1,6 +1,7 @@
 ---
 title: "Cloud PBX Phone System for Service Providers"
 slug: "/portsip-communications-solution/cloud-pbx-phone-system-for-service-providers"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # Cloud PBX Phone System for Service Providers

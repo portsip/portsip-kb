@@ -9,7 +9,7 @@ const config: Config = {
   title: 'PortSIP Documentation',
   tagline:
     'Everything you need to deploy, operate, and build with PortSIP — a native, carrier-grade Cloud PBX, SBC, Contact Center, and Open API platform',
-  favicon: 'img/favicon.svg',
+  favicon: 'img/portsip-mark.webp',
 
   url: siteUrl,
   baseUrl: '/',
@@ -111,10 +111,11 @@ const config: Config = {
       respectPrefersColorScheme: false,
     },
     navbar: {
-      title: 'PortSIP',
       logo: {
-        alt: 'PortSIP Logo',
-        src: 'img/portsip-logo.svg',
+        alt: 'PortSIP',
+        src: 'img/portsip-wordmark.png',
+        width: 86,
+        height: 42,
       },
       items: [
         {

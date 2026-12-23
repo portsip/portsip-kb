@@ -1,6 +1,7 @@
 ---
 title: "Virtual Agent of AI Contact Center"
 slug: "/portsip-communications-solution/virtual-agent-of-ai-contact-center"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # Virtual Agent of AI Contact Center

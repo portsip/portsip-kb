@@ -1,57 +1,186 @@
-/* 1:1 Verified Homepage Styles matching https://docs.nats.io/ */
-
+/* The artwork and light falloff share the same right-hand focal point. */
 .heroBanner {
-  padding: 5rem 0 4rem;
-  text-align: center;
+  --hero-title: #102b54;
+  --hero-accent: #2163ed;
+  --hero-copy: #405979;
+  --hero-dots: #5d9ce0;
+  --hero-wires: #69abff;
+  --hero-wash: #d2eeff;
+  --hero-start: #f8fbff;
+  --hero-end: #d9e6ff;
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-  color: #ffffff;
-  background: linear-gradient(135deg, #27aae1 0%, #375c93 50%, #34a574 100%);
+  padding: 0;
+  background:
+    radial-gradient(ellipse 47% 98% at 76% 16%, var(--hero-wash), transparent),
+    linear-gradient(112deg, var(--hero-start) 23%, var(--hero-end));
 }
 
-.heroLogo {
-  width: 100px;
-  height: 100px;
-  margin-bottom: 1.5rem;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
+:global([data-theme='dark']) .heroBanner {
+  --hero-title: #f0f6ff;
+  --hero-accent: #80baff;
+  --hero-copy: #c1d3ea;
+  --hero-dots: #588fe6;
+  --hero-wires: #4c99f1;
+  --hero-wash: #143d71;
+  --hero-start: #101c30;
+  --hero-end: #152d54;
+}
+
+.heroBanner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: .32;
+  background: radial-gradient(var(--hero-dots) 1px, transparent 1.25px) 50% / 19px 19px;
+  mask-image: linear-gradient(100deg, transparent 34%, #000 83%);
+}
+
+.heroContent {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  align-items: center;
+  max-width: 1240px;
+  padding: 2.25rem 2.5rem;
+}
+
+.heroCopy {
+  padding: 1rem 0;
 }
 
 .heroTitle {
-  font-size: 3rem;
+  margin: 0 0 1.25rem;
+  font-size: clamp(2.6rem, 4.25vw, 3.5rem);
   font-weight: 700;
-  line-height: 1.25;
-  color: #ffffff;
-  text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
-  margin-bottom: 1rem;
+  line-height: 1.1;
+  letter-spacing: -.038em;
+  color: var(--hero-title);
+}
+
+.heroTitle span {
+  display: block;
+  color: var(--hero-accent);
 }
 
 .heroSubtitle {
-  font-size: 1.25rem;
-  font-weight: 300;
-  line-height: 1.6;
-  opacity: 0.95;
-  max-width: 700px;
-  margin: 0 auto 2rem;
-  color: #ffffff;
+  max-width: 31rem;
+  font-size: 1.2rem;
+  font-weight: 400;
+  line-height: 1.55;
+  margin: 0;
+  color: var(--hero-copy);
+  text-wrap: pretty;
+}
+
+.heroArt {
+  color: var(--hero-wires);
+  width: 100%;
+  max-width: 640px;
+  justify-self: center;
+}
+
+.heroArt svg {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .buttons {
   display: flex;
-  align-items: center;
-  justify-content: center;
   flex-wrap: wrap;
-  gap: 1rem;
-  margin-top: 2rem;
+  gap: .875rem;
+  margin-top: 1.875rem;
 }
 
-.primaryButton {
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.buttons a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .625rem;
+  border-radius: .55rem;
+  padding: .75rem 1.375rem;
+  line-height: 1.35;
+  font-size: 1rem;
   font-weight: 600;
+  transition: background-color .2s, box-shadow .2s;
 }
 
-.secondaryButton {
-  font-weight: 700;
+.buttons .primaryButton {
+  background: #1b60eb;
+  border-color: #1b60eb;
+  box-shadow: 0 5px 14px rgb(24 92 216 / 18%);
+  color: #fff;
+}
+
+.buttons .primaryButton:hover {
+  background: #104ecb;
+  box-shadow: 0 6px 16px rgb(24 92 216 / 26%);
+}
+
+.buttons .secondaryButton {
+  background: var(--ifm-background-surface-color);
+  color: var(--hero-title);
+  border: 1px solid var(--hero-wires);
+}
+
+.buttons .secondaryButton:hover {
+  background: var(--hero-wash);
+}
+
+@media screen and (max-width: 996px) {
+  .heroContent {
+    grid-template-columns: 1.1fr 1fr;
+    padding: 2rem 1.5rem;
+  }
+  .heroTitle {
+    font-size: clamp(2.125rem, 4.75vw, 2.75rem);
+  }
+  .heroSubtitle {
+    font-size: 1.05rem;
+  }
+  .buttons a {
+    padding-inline: .875rem;
+  }
+}
+
+@media screen and (max-width: 760px) {
+  .heroContent {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 2.5rem 1rem 1rem;
+    text-align: center;
+    gap: 1.25rem;
+  }
+  .heroCopy {
+    padding: 0;
+  }
+  .heroTitle {
+    font-size: clamp(1.875rem, 8.75vw, 2.625rem);
+    margin-bottom: 1rem;
+  }
+  .heroSubtitle {
+    margin-inline: auto;
+    font-size: 1rem;
+    text-wrap: balance;
+  }
+  .buttons {
+    margin-top: 1.375rem;
+    justify-content: center;
+    gap: .6rem;
+  }
+  .buttons a {
+    min-height: 44px;
+    padding: .625rem clamp(.5rem, 3vw, 1rem);
+    font-size: .9375rem;
+    gap: .375rem;
+  }
+  .heroArt {
+    max-width: 356px;
+  }
+  .heroBanner::before {
+    mask-image: linear-gradient(transparent 25%, #000);
+  }
 }
 
 .features {
@@ -148,15 +277,6 @@
 }
 
 @media screen and (max-width: 996px) {
-  .heroBanner {
-    padding: 3rem 0;
-  }
-  .heroTitle {
-    font-size: 2.25rem;
-  }
-  .heroSubtitle {
-    font-size: 1.1rem;
-  }
   .features {
     padding: 3rem 0;
   }
@@ -168,18 +288,6 @@
   }
   .docSectionCard {
     padding: 1.5rem;
-  }
-}
-
-@media screen and (max-width: 576px) {
-  .heroBanner {
-    padding: 2.5rem 0;
-  }
-  .heroTitle {
-    font-size: 1.75rem;
-  }
-  .heroSubtitle {
-    font-size: 1rem;
   }
 }
 

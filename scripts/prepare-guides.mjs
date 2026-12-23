@@ -16,6 +16,9 @@ assert.deepEqual(inventoryPages(),pages,'Unexpected source drift, reconcile data
 const all=new Map(pages.map(row=>[row.path,row]));
 const byLine=new Map(pages.map(row=>[row.line,row]));
 const url=n=>byLine.get(n).path;
+// Keep the marketing articles addressable and searchable with the PBX navigation
+// alongside them, but out of the guide menu and its previous/next sequence.
+const standalone=new Set([6,7,307,308,309,310,311,312,313,314,315].map(url));
 const mapped=Object.fromEntries(pages.map(row=>[row.source,row.path]));
 const media=createMediaPlan();
 const targets=new Map();
@@ -84,7 +87,7 @@ for(const row of pages){
   const res=transformGitbookMarkdown({
     rawContent:preprocess(raw,row),sourceAbsPath:src,sourceRepoRoot:legacy,
     staticImgDir:local('static/img'),title:row.title,slug:row.path,resolveAsset:media.resolve,
-    linkMap:mapped,
+    linkMap:mapped, displayedSidebar:standalone.has(row.path) ? row.sidebar : undefined,
   });
   let output=res.output;
   if(row.line===348){
@@ -171,21 +174,27 @@ for(const [row,body] of targets)for(const m of body.matchAll(/\]\(((?:\/[^\s#)]*
 }
 assert.equal(miss.size,0,'Check local heading targets: '+[...miss].slice(0,12).join(', '));
 
+const docId=row=>row.dest.replace(/^docs\//,'').replace(/\.mdx?$/,'');
 function item(row){
  const kids=routesFor(row);
  if(row.owner==='scalar')return {type:'link',label:row.title,href:row.path};
- const id=row.dest.replace(/^docs\//,'').replace(/\.mdx?$/,'');
+ const id=docId(row);
  if(!kids.length)return id;
  return {type:'category',label:row.title,link:{type:'doc',id},collapsed:true,items:kids.map(item)};
 }
 if(process.argv.includes('--write')){
  const sidebars={};
  for (const name of new Set(pages.map(r=>r.sidebar).filter(Boolean))){
-   const entries=pages.filter(r=>r.sidebar===name && !r.parent);
-   if(name==='pbxGuideSidebar')entries.sort((a,b)=>Number(b.line===8)-Number(a.line===8));
+   const entries=pages.filter(r=>r.sidebar===name && !r.parent && !standalone.has(r.path));
    sidebars[name]=entries.map(item);
  }
  assert.equal(Object.keys(sidebars).length,7);
+ // Point to the existing app guides without taking ownership of their navigation.
+ sidebars.pbxGuideSidebar.push({
+   type:'category',label:'App Guides',collapsed:true,
+   items:pages.filter(r=>r.sidebar==='appsSidebar' && !r.parent)
+     .map(r=>({type:'ref',id:docId(r)})),
+ });
  await media.writeAll();
  for (const [row,body] of targets){
    const file=local(row.dest);

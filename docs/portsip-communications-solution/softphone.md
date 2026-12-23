@@ -1,6 +1,7 @@
 ---
 title: "What Is a Softphone? Benefits, Features & How It Works"
 slug: "/portsip-communications-solution/softphone"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # What Is a Softphone? Benefits, Features & How It Works

@@ -1,6 +1,7 @@
 ---
 title: "UCaaS is Unified Communications as a Service"
 slug: "/portsip-communications-solution/ucaas-is-unified-communications-as-a-service"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # UCaaS is Unified Communications as a Service

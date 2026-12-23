@@ -1,6 +1,7 @@
 ---
 title: "What is CPaaS? Communications Platform as a Service Explained"
 slug: "/portsip-communications-solution/what-is-cpaas-communications-platform-as-a-service-explained"
+displayed_sidebar: "pbxGuideSidebar"
 ---
 
 # What is CPaaS? Communications Platform as a Service Explained

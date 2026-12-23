@@ -11,6 +11,10 @@ const rows=json('data/url-manifest.json');
 const audit=json('audit/portsip-url-audit.json');
 const redirect=json('deploy/redirects.json');
 const docs=rows.filter(r=>r.owner==='docs');
+const standalone=docs.filter(r=>r.sidebar==='pbxGuideSidebar' && !r.parent &&
+  ![8,242,247,265].includes(r.line));
+assert.equal(standalone.length,11);
+const omittedLinks=new Set(standalone.map(r=>r.path));
 const legacy=Object.values(audit.activeApiSubpaths).flat();
 const preserved=new Set([...rows.map(r=>r.path),...legacy]);
 assert.equal(preserved.size,1509);
@@ -28,6 +32,14 @@ for(const row of rows){
  if(row.owner==='scalar')continue;
  const u=row.path;
  const $=load(read(file(u)));
+ if(row.sidebar==='pbxGuideSidebar'){
+   const menu=$('aside .menu__link[href]').toArray().map(n=>$(n).attr('href'));
+   check(menu.length>0,row.line+' missing PBX navigation');
+   check(!menu.some(href=>omittedLinks.has(href)),row.line+' standalone article in PBX menu');
+   const labels=$('aside nav.menu > ul > li > .menu__list-item-collapsible > a')
+     .toArray().map(n=>$(n).text().trim());
+   check(labels.length===5 && labels.at(-1)==='App Guides',row.line+' PBX top-level navigation');
+ }
  const h=$('h1');
  const label=row.owner==='homepage'?'Welcome to PortSIP Documentation':row.title;
  const title=$('title').text();
