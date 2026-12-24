@@ -1,54 +1,19 @@
-## What is PortSIP?
+## What can you build with PortSIP?
 
-### An All-in-One Platform for Cloud PBX, UCaaS, CPaaS, and CCaaS Providers
+[PortSIP PBX](https://www.portsip.com/portsip-pbx/) routes calls between extensions, connects to telephone carriers, and gives service providers a way to manage several customers on one system. Choose a starting point based on the problem you need to solve.
 
-[PortSIP ](https://www.portsip.com)is a powerful, all-in-one Unified Communications platform purpose-built for service providers and modern enterprises. It brings together voice, video, messaging, SMS, WhatsApp, video meetings, AI transcription, CRM integration, contact center capabilities, and team collaboration into a single, tightly integrated solution.
+### Host a phone system for multiple customers
 
-Unlike fragmented communication stacks that rely on multiple vendors and complex integrations, PortSIP delivers everything out of the box—reducing operational complexity while accelerating time to market.
+A [cloud PBX](/portsip-communications-solution/cloud-pbx-phone-system-for-service-providers) lets customers use their business numbers from desk phones, browsers, and mobile apps. With a [multi-tenant PBX](/portsip-communications-solution/faq/what-is-the-multi-tenant-pbx), two customers can both use extension 101 for reception. Each has its own SIP domain, office hours, and routing rules.
 
+Start with one customer. [Create a tenant](/portsip-communications-solution/portsip-pbx-administration-guide/3-tenant-management/3-tenant-management), test an internal call, then [connect a SIP trunk](/portsip-communications-solution/portsip-pbx-administration-guide/7-trunk-management/configuring-sip-trunk) to place and receive external calls.
 
-![](/img/guides/portsip-one-all-5-b8193d5f84a95b.webp)
+### Connect employees, customers, and applications
 
+[Unified communications](/portsip-communications-solution/simplifying-unified-communications-with-webrtc-and-sip) brings calls, messages, video, and meetings together. The guides below show how the same phone system can serve different teams.
 
-### Built for Productivity. Designed for Scale.
+* **For IT teams** — [Unified Communications as a Service (UCaaS)](/portsip-communications-solution/ucaas-is-unified-communications-as-a-service) gives employees a hosted workspace. Test calling and chat with [PortSIP ONE](/apps-guides/portsip-one-desktop-app) on two devices.
+* **For support teams** — [Contact Center as a Service (CCaaS)](/portsip-communications-solution/ccaas) routes customer calls to agents. [Set up a queue](/portsip-communications-solution/portsip-pbx-administration-guide/16-call-queue/configuring-call-queue) and decide what callers hear when every agent is busy.
+* **For developers** — [Communications Platform as a Service (CPaaS)](/portsip-communications-solution/what-is-cpaas-communications-platform-as-a-service-explained) lets you build calling into software your team already uses. Add a call button to a CRM with the [Call Control APIs](/development-portsip/call-control-api) or build your own client with the [PortSIP VoIP SDK](https://www.portsip.com/portsip-voip-sdk/).
 
-PortSIP PBX is engineered to help organizations work smarter and serve customers better. Acting as both a **real-time business productivity platform** and a **customer experience engine**, PortSIP ensures that every interaction—internal or external—is seamless, contextual, and actionable.
-
-With **real-time synchronization across all devices**, users can communicate effortlessly from anywhere, on any device, without disruption. Whether on desktop, mobile, or web, conversations, presence, messages, and call history stay perfectly in sync.
-
-***
-
-### One Platform. Endless Possibilities.
-
-PortSIP is more than a PBX—it is a **complete communications ecosystem**, including:
-
-* **Multi-platform client apps** (Windows, macOS, iOS, Android, WebRTC, and Teams Phone)
-* **SDKs** for building custom voice, video, and messaging applications
-* **Open APIs, Webhooks, and PUB/SUB** for deep integrations and automation
-* **AI-powered capabilities**, including call and voicemail transcription
-* **Built-in Contact Center** and **CCaaS features**
-* **Native CRM integrations** to unify communications and customer data
-* **OpenID Connect and SAML 2.0** User Synchronization and SSO
-
-This open and extensible architecture gives service providers full control to differentiate, customize, and innovate without vendor lock-in.
-
-***
-
-### Purpose-Built for Service Providers
-
-Whether you are:
-
-* A Cloud PBX provider
-* An MVNO looking to deliver UCaaS
-* A cloud communications provider launching CPaaS
-* A contact center operator building CCaaS offerings
-
-PortSIP PBX provides a **carrier-grade, multi-tenant architecture** designed for performance, scalability, and reliability. It enables you to launch quickly, operate efficiently, and scale confidently as your customer base grows.
-
-***
-
-Here are some of our key products:
-
-* [PortSIP PBX](https://www.portsip.com/portsip-pbx/)
-* [PortSIP ONE App](https://www.portsip.com/portsip-one)
-* [PortSIP VoIP SDK](https://www.portsip.com/portsip-voip-sdk/)
+![PortSIP ONE calling and messaging on desktop and mobile](/img/guides/portsip-one-all-5-b8193d5f84a95b.webp)

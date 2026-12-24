@@ -833,6 +833,59 @@ async function main() {
       });
     }
 
+    // Exercise the actual Home link from a document, including the mobile
+    // primary menu reached via "Back to main menu" on docs pages.
+    results.homeNavigation = [];
+    for (const width of [1440, 1280, 1024, 997, 390]) {
+      await cdp.send('Emulation.setDeviceMetricsOverride', {
+        width, height: 850, deviceScaleFactor: 1, mobile: false,
+      });
+      const layout = await cdp.evalJson(`
+        await document.fonts.ready;
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        const nav = document.querySelector('.navbar__inner');
+        const links = [...nav.querySelectorAll('.navbar__items > a.navbar__link')].slice(0, 7);
+        const search = nav.querySelector('.navbar__search-input').getBoundingClientRect();
+        const rects = links.map(a => a.getBoundingClientRect());
+        return {
+          width: innerWidth,
+          overflow: nav.scrollWidth > nav.clientWidth + 1 || document.documentElement.scrollWidth > innerWidth,
+          first: links.slice(0,2).map(a => a.textContent.trim()).join(','),
+          visible: rects.filter(r => r.width > 0).length,
+          aligned: rects.every(r => Math.abs(r.y - rects[0].y) < 2 && r.bottom <= nav.getBoundingClientRect().bottom + 1),
+          font: getComputedStyle(links[0]).fontSize,
+          searchRight: Math.round(search.right),
+          searchVisible: search.width > 0 && search.right <= innerWidth,
+        };
+      `);
+      results.homeNavigation.push(layout);
+      assert(!layout.overflow && layout.searchVisible && layout.first === 'Home,PBX Guide' &&
+        (width < 997 ? layout.visible === 0 :
+          layout.visible === 7 && layout.aligned && layout.font === '16px'),
+        'Navbar layout ' + JSON.stringify(layout));
+    }
+    await cdp.evalJson("document.querySelector('button.navbar__toggle').click()");
+    assert(await waitForCondition(cdp, "document.querySelector('.navbar-sidebar__back')"),
+      'Mobile article sidebar');
+    await cdp.evalJson("document.querySelector('.navbar-sidebar__back')?.click()");
+    assert(await waitForCondition(cdp, `(() => {
+      const links = [...document.querySelectorAll('.navbar-sidebar a.menu__link')];
+      const rect = links[0]?.getBoundingClientRect();
+      return links[0]?.textContent.trim() === 'Home' && links[0].getAttribute('href') === '/' &&
+        links[1]?.textContent.trim() === 'PBX Guide' && rect.left >= 0 && rect.right <= innerWidth;
+    })()`), 'Home must precede PBX Guide in the visible mobile menu');
+    await cdp.evalJson("document.querySelector('.navbar-sidebar a.navbar-item-home')?.click()");
+    const onHome = `location.pathname === '/' && document.querySelector('header.hero h1') &&
+      document.querySelector('.navbar__items .navbar-item-home.navbar__link--active')`;
+    assert(await waitForCondition(cdp, onHome), 'Mobile Home navigation');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1024, height: 850, deviceScaleFactor: 1, mobile: false,
+    });
+    await cdp.evalJson("document.querySelector('.navbar__items .navbar-item-pbx').click()");
+    assert(await waitForCondition(cdp, `location.pathname !== '/' && document.querySelector('article h1') &&
+      !document.querySelector('.navbar-item-home.navbar__link--active')`), 'PBX Guide navigation');
+    await cdp.evalJson("document.querySelector('.navbar__items .navbar-item-home').click()");
+    assert(await waitForCondition(cdp, onHome), 'Desktop Home navigation');
     console.log(JSON.stringify(results, null, 2));
 
     if (failures.length > 0) {

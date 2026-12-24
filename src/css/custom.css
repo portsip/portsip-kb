@@ -94,6 +94,7 @@
     flex-wrap: nowrap;
   }
 
+  .navbar__items .navbar-item-home,
   .navbar__items .navbar-item-pbx,
   .navbar__items .navbar-item-trunks,
   .navbar__items .navbar-item-apps,
@@ -105,6 +106,7 @@
     gap: 0.45rem;
   }
 
+  .navbar__items .navbar-item-home::before,
   .navbar__items .navbar-item-pbx::before,
   .navbar__items .navbar-item-trunks::before,
   .navbar__items .navbar-item-apps::before,
@@ -127,6 +129,8 @@
     transition: background-color 0.15s ease, opacity 0.15s ease, transform 0.15s ease;
   }
 
+  .navbar__items .navbar-item-home:hover::before,
+  .navbar__items .navbar-item-home.navbar__link--active::before,
   .navbar__items .navbar-item-pbx:hover::before,
   .navbar__items .navbar-item-pbx.navbar__link--active::before,
   .navbar__items .navbar-item-trunks:hover::before,
@@ -142,6 +146,12 @@
     background-color: var(--ifm-color-primary);
     opacity: 1;
     transform: translateY(-1px);
+  }
+
+  .navbar__items .navbar-item-home::before {
+    --home-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' stroke='black' stroke-width='1.9' viewBox='0 0 24 24'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M3 10l9-8 9 8v10a1 1 0 0 1-1 1h-5v-8H9v8H4a1 1 0 0 1-1-1z'/%3E%3C/svg%3E");
+    -webkit-mask-image: var(--home-icon);
+    mask-image: var(--home-icon);
   }
 
   .navbar__items .navbar-item-pbx::before {
@@ -188,10 +198,11 @@
   }
 
   .navbar__item {
-    padding: 0.25rem 0.42rem;
+    padding: 0.25rem 0.32rem;
     font-size: 16px;
   }
 
+  .navbar__items .navbar-item-home::before,
   .navbar__items .navbar-item-pbx::before,
   .navbar__items .navbar-item-trunks::before,
   .navbar__items .navbar-item-apps::before,

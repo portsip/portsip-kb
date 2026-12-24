@@ -33,19 +33,34 @@ const sitemap=load(read('build/sitemap.xml'),{xmlMode:true});
 const locations=sitemap('urlset > url > loc').toArray().map(n=>sitemap(n).text());
 const listed=new Set(locations);
 check(listed.size===locations.length,'Duplicate sitemap URLs');
+check(listed.size===preserved.size,'Sitemap must only contain the 1,509 canonical pages');
 for(const u of preserved)check(listed.has(base+u),'Missing sitemap entry '+u);
 for(const url of listed){
   check(url.startsWith(base+'/') && !/^\/search\/?$/.test(new URL(url).pathname),
     'Wrong origin or search utility in sitemap '+url);
 }
+// Line numbers identify the frozen source pages independently of their labels.
+const topics = new Map([[291,'multi-tenant PBX'],[6,'cloud PBX'],[309,'unified communications'],
+  [312,'UCaaS'],[315,'CCaaS'],[311,'CPaaS']]);
+const descriptions=new Set();
 let rendered=0;
-for(const row of rows){
- if(row.owner==='scalar')continue;
+for(const row of [...rows,...legacy.map(path=>({path,owner:'scalar'})),{path:'/search',owner:'search'}]){
  const u=row.path;
  const $=load(read(file(u)));
  const brand=$('a.navbar__brand');
  check(brand.length===1 && brand.attr('href')==='https://www.portsip.com/' &&
    brand.attr('target')==='_self',u+' incorrect navbar logo link');
+ const nav=$('.navbar__items > a.navbar__link');
+ const home=nav.first();
+ check(home.text().trim()==='Home' && home.attr('href')==='/' && !home.attr('target') &&
+   nav.eq(1).text().trim()==='PBX Guide' && nav.filter('.navbar-item-home').length===1 &&
+   home.hasClass('navbar__link--active')===(u==='/'),u+' incorrect Home navigation');
+ const canonical=$('link[rel=canonical]');
+ check(canonical.length===1 && canonical.attr('href')===base+u,u+' canonical '+canonical.attr('href'));
+ const robots=$('head meta').toArray().filter(n=>/^(robots|googlebot)$/i.test(n.attribs.name||n.attribs.property||''))
+   .map(n=>n.attribs.content).join(',');
+ check(/\b(noindex|none)\b/i.test(robots)===(u==='/search'),u+' unexpected robots policy '+robots);
+ if(row.owner==='scalar'||row.owner==='search')continue;
  if(row.sidebar==='pbxGuideSidebar'){
    const menu=$('aside .menu__link[href]').toArray().map(n=>$(n).attr('href'));
    check(menu.length>0,row.line+' missing PBX navigation');
@@ -58,9 +73,25 @@ for(const row of rows){
  const label=row.owner==='homepage'?'Welcome to PortSIP Documentation':row.title;
  const title=$('title').text();
  check(h.length===1 && compare(h.text()).includes(compare(label)),row.line+' '+h.length+' H1 '+h.text().slice(0,58));
- check(compare(title).includes(compare(label)),row.line+' title '+title.slice(0,68));
- const canonical=$('link[rel=canonical]').attr('href');
- check(canonical===base+u,row.line+' canonical '+canonical);
+ if(row.owner==='homepage'){
+   check(title==='Multi-Tenant PBX & Unified Communications | PortSIP Documentation','Homepage title '+title);
+   const site=JSON.parse($('script[type="application/ld+json"]').text());
+   check(site['@type']==='WebSite' && site.url===base+'/' && site.name==='PortSIP Documentation','Homepage site identity');
+   for(const [line,term] of topics){
+     const {path}=rows.find(r=>r.line===line);
+     const anchor=$(`main article a[href="${path}"]`);
+     check(compare(anchor.text()).includes(compare(term)),'Homepage missing topic link '+term);
+   }
+ }else check(compare(title).includes(compare(label)),row.line+' title '+title.slice(0,68));
+ if(row.owner==='homepage'||topics.has(row.line)){
+   const term=topics.get(row.line)??'cloud PBX';
+   const meta=$('meta[name=description]');
+   const description=meta.attr('content')||'';
+   check(meta.length===1 && compare(description).includes(compare(term)) &&
+     $('meta[property="og:description"]').attr('content')===description,u+' incorrect summary');
+   check(!descriptions.has(description),u+' duplicate description');
+   descriptions.add(description);
+ }
  const html=$('main article').html()||'';
  check(html.length>20,row.line+' empty article');
  check(!/\.gitbook\/assets|~gitbook\/image|firebasestorage|\/broken\/pages\/|\{%\s*(?:hint|code|tab)|<figure\b/i.test(html),row.line+' GitBook remnants');
@@ -82,6 +113,7 @@ for(const row of rows){
    links.push({from:row.line,to:link.pathname,hash:decodeURIComponent(link.hash.slice(1))});
  });
 }
+check(descriptions.size===topics.size+1,'Missing topic descriptions');
 for(const {from,to,hash} of links){
   check(preserved.has(to)||/^\/(?:img|openapi|assets)\//.test(to),from+' internal path '+to.slice(-69));
   if(hash && headers.has(to))check(headers.get(to).has(hash),from+' unresolved #'+hash.slice(0,61)+' in '+to.slice(-38));

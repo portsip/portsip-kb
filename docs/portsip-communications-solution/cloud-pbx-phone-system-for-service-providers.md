@@ -2,16 +2,20 @@
 title: "Cloud PBX Phone System for Service Providers"
 slug: "/portsip-communications-solution/cloud-pbx-phone-system-for-service-providers"
 displayed_sidebar: "pbxGuideSidebar"
+description: "Plan a cloud PBX for service providers. Prepare an AWS host, install PortSIP PBX, connect a SIP trunk, and test inbound and outbound calls."
 ---
 
 # Cloud PBX Phone System for Service Providers
 
-Cloud PBX (Cloud-based Private Branch Exchange) is a virtual phone system hosted over the internet, designed to efficiently manage inbound, outbound, and internal calls by routing them to the appropriate departments, teams, or user extensions. It enhances collaboration and communication within modern organizations without the need for traditional on-premises hardware.
+A **cloud PBX** is a business phone system hosted in a data center or public cloud. The PBX routes calls between extensions and uses a SIP trunk to reach the public telephone network. A service provider can run a [multi-tenant PBX](/portsip-communications-solution/faq/what-is-the-multi-tenant-pbx) to give each customer an independent dial plan on the same installation.
 
-In today’s cloud-first environment, Cloud PBX has become a cornerstone for service providers looking to launch and scale next-generation communications services. By leveraging a Cloud PBX platform, providers can deliver a fully integrated suite that includes voice calling, video conferencing, messaging, and team collaboration—unified within a single business communications system and app.
+## How to test a cloud PBX deployment
 
-This all-in-one approach not only streamlines operations but also offers a robust, scalable, and cost-effective solution tailored for UCaaS, CCaaS, and Cloud PBX service providers. It empowers them to compete with industry leaders by offering modern, multi-channel communication experiences for businesses of all sizes.
+1. Choose a host. If you use Amazon EC2, [prepare the AWS network and security groups](/portsip-communications-solution/portsip-pbx-administration-guide/prepare-the-aws-environment-for-deployment) before you [install PortSIP PBX](/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-portsip-pbx).
+2. [Create a test tenant](/portsip-communications-solution/portsip-pbx-administration-guide/3-tenant-management/3-tenant-management) and register two extensions. Call between the extensions and check audio in both directions.
+3. [Connect a SIP trunk](/portsip-communications-solution/portsip-pbx-administration-guide/7-trunk-management/configuring-sip-trunk) and [configure outbound routing](/portsip-communications-solution/portsip-pbx-administration-guide/7-trunk-management/handle-outbound-calls-through-sip-trunk). Call an external number. Set up an inbound rule for the tenant's public number and dial it from a mobile phone. Check which extension rings and which caller ID appears.
 
+If internal calls work but external calls fail, start with the trunk and routing rules. To offer messaging and meetings alongside phone service, see [Unified Communications as a Service (UCaaS)](/portsip-communications-solution/ucaas-is-unified-communications-as-a-service).
 
 ![](/img/guides/portsip-yealink-1b53e2a9821b2f.webp)
 

@@ -2,11 +2,18 @@
 title: "Simplifying Unified Communications with WebRTC and SIP"
 slug: "/portsip-communications-solution/simplifying-unified-communications-with-webrtc-and-sip"
 displayed_sidebar: "pbxGuideSidebar"
+description: "Learn how WebRTC and SIP work together in unified communications. Configure PortSIP SBC for browser calling and test a call to a SIP desk phone."
 ---
 
 # Simplifying Unified Communications with WebRTC and SIP
 
-[PortSIP SBC](https://www.portsip.com/portsip-sbc/) provides a bridge between Voice over Internet Protocol (VoIP) networks and the latest web services. It performs a number of federation services to transform SIP communications into WebRTC or vice versa, so organizations can retain their SIP-based call control (PBX, contact center, etc.) and offer tools that embed real-time communications into business applications, websites, processes, and workflows.
+**Unified communications** brings voice, video, messaging, and meetings into the same workflow. For example, a colleague working in a browser can call a coworker who uses a SIP desk phone. WebRTC handles audio and video in the browser, while SIP handles call signaling on the phone system.
+
+## How does a browser call reach a SIP phone?
+
+[PortSIP SBC](https://www.portsip.com/portsip-sbc/) connects the WebRTC client to PortSIP PBX. The PBX looks up the dialed extension and routes the call to the registered phone. The SBC bridges the media between the browser and the SIP endpoint.
+
+To try it, [prepare a certificate for WebRTC](/portsip-communications-solution/tutorials/certificates-for-tls-https-webrtc) and [configure PortSIP SBC for WebRTC](/portsip-communications-solution/portsip-pbx-administration-guide/9-configuring-portsip-sbc/configuring-sbc-for-webrtc). Sign in to the web client with one extension and call a second extension on a desk phone. Check that the call connects and that both parties can hear each other. If you offer this setup to multiple customers, see [how UCaaS works](/portsip-communications-solution/ucaas-is-unified-communications-as-a-service).
 
 ***
 

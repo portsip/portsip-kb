@@ -2,23 +2,26 @@
 title: "UCaaS is Unified Communications as a Service"
 slug: "/portsip-communications-solution/ucaas-is-unified-communications-as-a-service"
 displayed_sidebar: "pbxGuideSidebar"
+description: "Learn what UCaaS adds to a cloud PBX. Set up a PortSIP tenant, enable messaging, and test calls and chat in PortSIP ONE on desktop and mobile."
 ---
 
 # UCaaS is Unified Communications as a Service
 
-Unified Communications as a Service (UCaaS) brings together apps and services like call, chat, video, and audio conferencing into one cloud-based platform.
+**Unified Communications as a Service (UCaaS)** gives employees a hosted service for business calls, team chat, video, and meetings. A [cloud PBX](/portsip-communications-solution/cloud-pbx-phone-system-for-service-providers) handles phone numbers, extensions, and routing. UCaaS adds collaboration tools that employees can use with the same work account.
 
-PortSIP provides a software-based, multi-tenant [PBX solution](https://www.portsip.com/portsip-pbx), enabling service providers to host their own UCaaS business.
+## How to pilot UCaaS with one customer
 
+Start with two people on different devices. [Create a tenant](/portsip-communications-solution/portsip-pbx-administration-guide/3-tenant-management/3-tenant-management) for the customer, enable the apps they need, and [create an extension for each person](/portsip-communications-solution/portsip-pbx-administration-guide/5-user-management/configure-extension-users). For chat, follow the [IM service installation guide](/portsip-communications-solution/portsip-pbx-administration-guide/1-installation-of-the-portsip-pbx/installation-of-portsip-pbx-v22.x/install-im-service).
 
-![](/img/guides/portsip-one-all-5-b8193d5f84a95b.webp)
+Sign in to [PortSIP ONE on desktop](/apps-guides/portsip-one-desktop-app) with one account and use the other account on a phone. Place a call between the two users, send a message, and confirm that the recipient can reply.
 
+![PortSIP ONE on desktop and mobile](/img/guides/portsip-one-all-5-b8193d5f84a95b.webp)
 
 ***
 
-### What's t the UCaaS(Unified Communications as a Service)?
+### What does UCaaS include? {#whats-t-the-ucaasunified-communications-as-a-service}
 
-UCaaS(Unified Communications as a Service) integrates both real-time and asynchronous communication tools, including email, text messaging, voice, and web conferencing, into a single interface or platform. By unifying an organization’s communication technologies, UCaaS eliminates data and communication silos, streamlining internal operations.
+UCaaS integrates both real-time and asynchronous communication tools, including email, text messaging, voice, and web conferencing, into a single interface or platform. By unifying an organization’s communication technologies, UCaaS eliminates data and communication silos, streamlining internal operations.
 
 UCaaS enhances data sharing, bolsters collaboration and responsiveness, and fosters a more efficient and productive work environment. The lean, agile communication infrastructure provided by UCaaS simplifies the management process, reduces IT overhead, and eliminates the need for multiple vendors.
 

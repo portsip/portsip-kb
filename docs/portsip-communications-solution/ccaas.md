@@ -1,17 +1,19 @@
 ---
-title: "What is CCaaS(Contact Center as a Service)?"
+title: "What is CCaaS (Contact Center as a Service)?"
 slug: "/portsip-communications-solution/ccaas"
 displayed_sidebar: "pbxGuideSidebar"
+description: "See how CCaaS routes customer calls to agents. Configure a PortSIP queue, choose a routing strategy, and test what happens when all agents are busy."
 ---
 
-# What is CCaaS(Contact Center as a Service)?
+# What is CCaaS (Contact Center as a Service)?
 
-**CCaaS(Contact Center as a Service)** is a cloud-based solution that provides all the capabilities of a traditional contact center — and much more — without the need for costly on-premises infrastructure. With CCaaS, companies can manage inbound and outbound communications across channels such as voice, chat, email, SMS, social media, and more, all from a unified platform accessible from anywhere with an internet connection.
+**Contact Center as a Service (CCaaS)** is a cloud service for handling customer conversations. A support team can put incoming calls in a queue, route them to available agents, and track how long callers wait. [UCaaS](/portsip-communications-solution/ucaas-is-unified-communications-as-a-service) covers everyday communication between employees. CCaaS focuses on how a team handles requests from customers.
 
-Because CCaaS solutions are cloud-native, they offer elastic scalability, high availability, and continuous innovation. They empower organizations to rapidly adapt to market changes, customer expectations, and new business requirements.
+## How to test a support queue
 
-In today’s digital-first world, customers expect seamless, personalized service across multiple channels — voice, chat, email, SMS, and social media. Traditional on-premises call centers, limited to voice interactions and tied to physical infrastructure, are no longer sufficient. That’s where **Contact Center as a Service (CCaaS)** comes in, transforming how businesses engage with their customers.
-
+1. [Create a call queue](/portsip-communications-solution/portsip-pbx-administration-guide/16-call-queue/configuring-call-queue) and add two agents. Choose a ring strategy. If callers need a particular language or product specialist, consider [skills-based routing](/portsip-communications-solution/portsip-pbx-administration-guide/16-call-queue/skills-based-routing).
+2. Have one agent sign in to the queue and [change their queue status](/apps-guides/portsip-one-desktop-app/change-your-call-queue-status) to **Ready**. Keep the second agent **Not Ready**. Call the queue and confirm that the available agent receives the call.
+3. Have both agents take calls, then dial the queue from a third phone. Check the maximum wait time and test the [callback or exit option](/portsip-communications-solution/portsip-pbx-administration-guide/16-call-queue/configuring-queue-callback-and-queue-exit) you configured. Use the [live wallboard](/portsip-communications-solution/portsip-pbx-administration-guide/16-call-queue/live-wallboards) to see the waiting call.
 
 ![](/img/guides/portsip-yealink-1b53e2a9821b2f.webp)
 

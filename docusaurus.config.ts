@@ -126,6 +126,13 @@ const config: Config = {
       },
       items: [
         {
+          to: '/',
+          activeBaseRegex: '^/$',
+          position: 'left',
+          label: 'Home',
+          className: 'navbar-item-home',
+        },
+        {
           type: 'docSidebar',
           sidebarId: 'pbxGuideSidebar',
           position: 'left',

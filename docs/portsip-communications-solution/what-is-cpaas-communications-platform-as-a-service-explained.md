@@ -2,23 +2,22 @@
 title: "What is CPaaS? Communications Platform as a Service Explained"
 slug: "/portsip-communications-solution/what-is-cpaas-communications-platform-as-a-service-explained"
 displayed_sidebar: "pbxGuideSidebar"
+description: "Use CPaaS to add calling to a business app. Follow a click-to-call example with PortSIP call control APIs and receive PBX events through a webhook."
 ---
 
 # What is CPaaS? Communications Platform as a Service Explained
 
-Communications Platform as a Service (CPaaS) is a cloud-based model that allows businesses to seamlessly integrate advanced communication features into their existing applications. By leveraging communication APIs (Application Programming Interfaces), CPaaS enables companies to easily incorporate functionalities such as voice, video, messaging, SMS, and data.
+**Communications Platform as a Service (CPaaS)** gives developers APIs and SDKs for adding voice, video, or messaging to an existing application. For example, a sales team can call a customer from a CRM record without copying the phone number into a separate dialer.
 
+## How to add click-to-call to a CRM
+
+1. When the agent selects **Call**, have your application server send the agent's extension and the customer's number to the [PortSIP Call Control API](/development-portsip/call-control-api#initiate-a-call). Keep API credentials on the server.
+2. To track the call, [register a webhook](/development-portsip/webhook-notifications/registering-a-webhook) for the tenant and subscribe to the events your application needs.
+3. [Handle incoming event notifications](/development-portsip/webhook-notifications/receiving-events-via-a-webhook) in your application. Associate the events with the call so the agent can see the outcome in the CRM.
+
+If your team needs a ready-to-use communications app, [compare CPaaS and UCaaS](/portsip-communications-solution/cpaas-vs.-ucaas-whats-the-difference-and-how-to-choose) before you build an integration.
 
 ![](/img/guides/portsip-fanvil-f80849444f423a.webp)
-
-
-In today's highly competitive market, businesses are constantly seeking innovative ways to boost customer engagement and stay ahead of the curve. CPaaS is a game-changing technology that transforms how businesses communicate, offering a more streamlined process and delivering a superior customer experience.
-
-CPaaS provides developers with a flexible, cloud-based middleware platform, complete with essential APIs and integrated development environments (IDEs). These tools make it easier to embed communication capabilities—such as voice, messaging, and video—into your applications, services, or workflows, all tailored to your unique business needs.
-
-For companies already utilizing a cloud-based technology stack, CPaaS presents an attractive option for customizing their communications infrastructure. It gives businesses the freedom to design communication channels that best suit their needs, all while maintaining flexibility and control.
-
-Unlike traditional virtual phone systems, where the technical setup is managed by the VoIP service provider, CPaaS requires a more hands-on approach. Developers have the power to build communication features from scratch, offering limitless customization but also demanding a certain level of technical expertise.
 
 ***
 

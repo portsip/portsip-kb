@@ -1,6 +1,8 @@
 import React from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
+import Head from '@docusaurus/Head';
+import useDocusaurusContext from '@docusaurus/useDocusaurusContext';
 import Layout from '@theme/Layout';
 import AboutMarkdown from '../content/about.md';
 import styles from './index.module.css';
@@ -184,10 +186,21 @@ function AboutImage(props: React.ImgHTMLAttributes<HTMLImageElement>): React.JSX
 const AboutPortSIP = AboutMarkdown as React.ComponentType<{components: {img: typeof AboutImage}}>;
 
 export default function Home(): React.JSX.Element {
+  const {siteConfig} = useDocusaurusContext();
+  const website = {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    name: siteConfig.title,
+    url: new URL(siteConfig.baseUrl, siteConfig.url).href,
+    publisher: {'@type': 'Organization', name: 'PortSIP', url: 'https://www.portsip.com/'},
+  };
   return (
     <Layout
-      title="Welcome to PortSIP Documentation"
-      description="Official PortSIP Knowledge Base for Cloud PBX, SBC, SIP Trunks, PortSIP ONE Apps, and OpenAPI 3.1 REST APIs.">
+      title="Multi-Tenant PBX &amp; Unified Communications"
+      description="Deploy a cloud PBX with PortSIP, set up tenants and SIP trunks, route contact center calls, and add calling to your apps with the REST API.">
+      <Head>
+        <script type="application/ld+json">{JSON.stringify(website).replace(/</g, '\\u003c')}</script>
+      </Head>
       <HomepageHero />
       <main>
         <DocSectionsGrid />

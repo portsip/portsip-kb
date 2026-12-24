@@ -1,9 +1,18 @@
 ---
 title: "What is the Multi-Tenant PBX?"
 slug: "/portsip-communications-solution/faq/what-is-the-multi-tenant-pbx"
+description: "See how a multi-tenant PBX keeps customer extensions separate with SIP domains. Create two PortSIP tenants and test the same extension number in each."
 ---
 
 # What is the Multi-Tenant PBX?
+
+A **multi-tenant PBX** lets a service provider run a separate phone system for each customer on one shared installation. Each customer, or tenant, has its own users, extensions, office hours, and call routing rules.
+
+## Can two customers use the same extension number?
+
+Yes. For example, two companies can both assign extension 101 to reception. PortSIP PBX uses the SIP domain to distinguish `sip:101@north.example` from `sip:101@south.example`.
+
+To test this on a [cloud PBX](/portsip-communications-solution/cloud-pbx-phone-system-for-service-providers), [create two tenants](/portsip-communications-solution/portsip-pbx-administration-guide/3-tenant-management/3-tenant-management) with different SIP domains. [Add extension 101](/portsip-communications-solution/portsip-pbx-administration-guide/5-user-management/configure-extension-users) to each and register a phone in each tenant. Dial 101 from another extension in the first tenant, then repeat the test from the second tenant. Only the receptionist in the calling tenant should receive each call.
 
 ### Multi-Tenant Architecture Overview
 
