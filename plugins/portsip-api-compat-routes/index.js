@@ -30,7 +30,6 @@ module.exports = function portsipApiCompatRoutesPlugin(context) {
           path: normalizeUrl([baseUrl, item.path]),
           component: componentPath,
           exact: true,
-          apiMeta: item,
         });
       }
     },

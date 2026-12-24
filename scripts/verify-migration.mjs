@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+import {gzipSync} from 'node:zlib';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -91,7 +93,56 @@ check(images.size>1000 && rendered>=1354,'Images: '+rendered+', unique: '+images
 check(fs.readdirSync(path.join(repo,'docs'),{recursive:true}).filter(p=>/\.mdx?$/.test(p)).length===405,'Unexpected Markdown files');
 check(!/\.gitbook\/assets|~gitbook\/image|firebasestorage/.test(read('src/content/about.md')),'Homepage source image');
 // The root docs instance must not swallow custom routes in local search.
-const titles = json('build/search-index.json')[0].documents;
+const fullIndex = json('build/search-index.json');
+const titles = fullIndex[0].documents;
+const catalogText = read('build/search-catalog-v1.json');
+const catalog = JSON.parse(catalogText);
+assert.deepEqual(catalog.titles, titles, 'Quick search must cover every indexed page');
+assert(gzipSync(catalogText, {level: 5}).length <= 48 * 1024, 'Title catalog size regression');
+function searchAsset(hash) {
+  assert.match(hash, /^[0-9a-f]{24}$/);
+  const text = read('build/assets/search/' + hash + '.json');
+  assert.equal(createHash('sha256').update(text).digest('hex').slice(0, 24), hash);
+  return JSON.parse(text);
+}
+function unpack(ranges) {
+  const entries = new Map();
+  for (let i = 0; i < ranges.length; i++) {
+    const [first, hash] = ranges[i];
+    const next = ranges[i + 1]?.[0];
+    for (const [key, value] of Object.entries(searchAsset(hash))) {
+      const id = typeof first === 'number' ? Number(key) : key;
+      assert(id >= first && (next === undefined || id < next) && !entries.has(id));
+      entries.set(id, value);
+    }
+  }
+  return entries;
+}
+const {words, terms, documents} = searchAsset(catalog.dictionary);
+const postings = unpack(terms);
+assert.deepEqual([...postings.keys()].sort(), words);
+const byPage = new Map(titles.map(d => [d.i, d.u]));
+let expectedHits = 0;
+for (const [type, group] of fullIndex.entries()) {
+  if (type) {
+    const records = unpack(documents[type]);
+    assert.equal(records.size, group.documents.length);
+    for (const doc of group.documents) {
+      assert.deepEqual({...records.get(doc.i), u: byPage.get(doc.p)}, doc);
+    }
+  }
+  for (const [word, {t}] of group.index.invertedIndex) {
+    const hits = postings.get(word).filter(([kind]) => kind === type);
+    assert.equal(hits.length, Object.keys(t).length);
+    expectedHits += hits.length;
+    for (const [, id, weight, position] of hits) {
+      assert(Number.isFinite(weight));
+      assert.deepEqual(position, t[id].position);
+    }
+  }
+}
+assert.equal([...postings.values()].reduce((n, hits) => n + hits.length, 0), expectedHits);
+console.log('Compact search verified', {terms: words.length, postings: expectedHits});
 const search = new Map(titles.map(doc=>[doc.u,doc.t]));
 for(const url of preserved) if(url!=='/')check(search.has(url),'Missing search entry '+url);
 for(const r of json('data/api-legacy-routes.json').routes){

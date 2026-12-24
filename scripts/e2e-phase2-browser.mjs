@@ -179,7 +179,7 @@ async function main() {
     const pageExternalReqs = [];
 
     cdp.on('Runtime.consoleAPICalled', (p) => {
-      if (p.type === 'error') {
+      if (p.type === 'error' || p.args.some(a => a.value === 'Falling back to the complete search index')) {
         pageErrors.push(p.args.map((a) => a.value ?? a.description).join(' '));
       }
     });
@@ -206,8 +206,31 @@ async function main() {
       pageExternalReqs.length = 0;
     };
 
-    // Check the rendered homepage as well as individual deep links.
-    await cdp.send('Page.navigate', { url: `${BASE_URL}/` });
+    const pressKey = async (key, code, virtualKey, modifiers = 0) => {
+      for (const type of ['rawKeyDown', 'keyUp']) {
+        await cdp.send('Input.dispatchKeyEvent', {type, key, code, modifiers,
+          windowsVirtualKeyCode: virtualKey, nativeVirtualKeyCode: virtualKey});
+      }
+    };
+    // Hold just the app bundle to exercise typing into server-rendered HTML
+    // deterministically, even on a fast local CI runner.
+    await cdp.send('Fetch.enable', {patterns: [{urlPattern: '*/assets/js/main.*.js'}]});
+    try {
+      await cdp.send('Page.navigate', {url: `${BASE_URL}/`});
+      assert(await waitForCondition(cdp, `document.readyState === 'interactive' &&
+        document.documentElement.dataset.hasHydrated === 'false' &&
+        document.querySelector('.navbar__search-input')`), 'Expected SSR search before hydration');
+      await pressKey('k', 'KeyK', 75, 2);
+      assert(await cdp.evalJson("return document.activeElement.matches('.navbar__search-input')"),
+        'Ctrl+K before hydration');
+      await cdp.send('Input.insertText', {text: 'Install IM Service'});
+    } finally {
+      await cdp.send('Fetch.disable');
+    }
+    assert(await waitForCondition(cdp,
+      "document.querySelector('.navbar__search')?.innerText.includes('Install IM Service')"),
+      'Hydration must preserve an early query and show its results');
+    await pressKey('Escape', 'Escape', 27);
     const homeReady = await waitForCondition(cdp,
       `document.readyState === 'complete' && document.querySelector('header.hero h1')`, 15000);
     if (!homeReady) throw new Error('Homepage hero did not load');
@@ -273,6 +296,59 @@ async function main() {
         'Homepage banner: ' + JSON.stringify(banner));
     }
     assert(home.cards === 6 && home.columns === 3 && !home.overflow, 'Homepage desktop grid');
+    assert(await waitForCondition(cdp, "document.documentElement.dataset.hasHydrated === 'true'"),
+      'Homepage hydration');
+    assert(await cdp.evalJson(`
+      return !performance.getEntriesByType('resource').some(r => r.name.includes('portsip-one-all-'));
+    `), 'Below-fold product screenshot fetched during initial load');
+    await cdp.evalJson("document.querySelector('#what-is-portsip img').scrollIntoView();");
+    assert(await waitForCondition(cdp, `
+      Array.from(document.querySelectorAll('#what-is-portsip img')).some(img =>
+        img.currentSrc.includes('portsip-one-all-') && img.naturalWidth === 2000)`),
+      'Product screenshot must load on scroll');
+    await cdp.evalJson("window.scrollTo(0, 0)");
+
+    await pressKey('k', 'KeyK', 75, 2);
+    assert(await waitForCondition(cdp, "document.activeElement.matches('.navbar__search-input')"),
+      'Ctrl+K must focus search');
+    results.search = {};
+    for (const [input, expected] of [
+      ['Install IM Service', 'Install IM Service'],
+      ['v16.x Release Notes', 'v16.x Release Notes'],
+      ['v12.x is EOL', 'v12.x is EOL'],
+      ['Call History', 'Call History'],
+      ['retransmission', 'retransmission'], // body only
+      ['firewalld', 'Configuring Firewall Rules'],
+      ['POST /network', 'POST /network'],
+      ['Retrieve network configurations', 'Retrieve network configurations'],
+    ]) {
+      await cdp.evalJson("document.querySelector('.navbar__search-input').select()");
+      await cdp.send('Input.insertText', {text: input});
+      const found = await waitForCondition(cdp,
+        `document.querySelector('.navbar__search')?.innerText.includes(${JSON.stringify(expected)})`,
+        10000, 50);
+      results.search[input] = found;
+      assert(found, 'Missing quick search result for ' + input);
+    }
+    assert(await cdp.evalJson(`
+      const paths = performance.getEntriesByType('resource').map(r => new URL(r.name).pathname);
+      return paths.filter(p => p === '/search-catalog-v1.json').length === 1 &&
+        !paths.includes('/search-index.json');
+    `), 'Quick search should share one compact title catalog');
+    await pressKey('Enter', 'Enter', 13);
+    assert(await waitForCondition(cdp, "location.pathname.endsWith('/retrieve-network-configurations')"),
+      'Search selection must open the exact API operation');
+    await cdp.send('Page.navigate', {url: `${BASE_URL}/search?q=Overview`});
+    assert(await waitForCondition(cdp, `
+      ['/portsip-communications-solution/portsip-pbx-administration-guide/overview',
+        '/v16.x-maintenance-mode/overview'].every(path =>
+          Array.from(document.querySelectorAll('article h2 a')).some(a => a.pathname === path))`),
+      'Full search must preserve distinct pages with identical titles');
+    await cdp.send('Page.navigate', {url: `${BASE_URL}/search?q=retransmission`});
+    assert(await waitForCondition(cdp, `
+      Array.from(document.querySelectorAll('article h2 a')).some(a =>
+        a.pathname.endsWith('/user-manual-for-windows') && a.hash === '#audio-and-video-functions')`),
+      'Full text hit must link to its original heading');
     assert(!pageErrors.length && !pageFailedReqs.length && !pageExternalReqs.length,
       `Homepage requests or browser errors: ${JSON.stringify({pageErrors, pageFailedReqs, pageExternalReqs})}`);
     resetTrackers();

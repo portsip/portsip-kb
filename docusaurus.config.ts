@@ -83,6 +83,7 @@ const config: Config = {
       },
     ]),
     './plugins/portsip-api-compat-routes',
+    './plugins/portsip-search',
   ],
 
   presets: [

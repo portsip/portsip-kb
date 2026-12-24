@@ -5,6 +5,7 @@ import Layout from '@theme/Layout';
 import type { RouteConfig } from '@docusaurus/types';
 import '@scalar/docusaurus/dist/theme.css';
 import openapiVersionsData from '../../data/openapi-versions.json';
+import legacyRoutes from '../../data/api-legacy-routes.json';
 
 interface LegacyApiMeta {
   path: string;
@@ -20,11 +21,11 @@ interface LegacyApiMeta {
   headingText?: string;
 }
 
-type Props = {
-  route: RouteConfig & {
-    apiMeta: LegacyApiMeta;
-  };
-};
+// Keep API-only metadata in the lazy Scalar chunk, off the homepage and docs.
+const routesByPath = new Map(
+  (legacyRoutes.routes as LegacyApiMeta[]).map((item) => [item.path, item]),
+);
+type Props = {route: RouteConfig};
 
 interface ScalarGlobal {
   createApiReference: (
@@ -126,7 +127,8 @@ function findScalarSidebarLink(container: HTMLElement, targetHash: string): HTML
 }
 
 export default function ScalarLegacyRoute({ route }: Props): React.JSX.Element {
-  const { apiMeta: meta } = route;
+  const meta = routesByPath.get(route.path);
+  if (!meta) throw new Error(`Unknown legacy API path: ${route.path}`);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {

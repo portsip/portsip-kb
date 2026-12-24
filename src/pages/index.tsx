@@ -2,7 +2,7 @@ import React from 'react';
 import clsx from 'clsx';
 import Link from '@docusaurus/Link';
 import Layout from '@theme/Layout';
-import AboutPortSIP from '../content/about.md';
+import AboutMarkdown from '../content/about.md';
 import styles from './index.module.css';
 
 interface DocSectionCard {
@@ -151,6 +151,38 @@ function DocSectionsGrid() {
   );
 }
 
+// The large product screenshot is several sections below the hero. Native
+// lazy loading alone still fetches it at the top of many desktop viewports.
+function AboutImage(props: React.ImgHTMLAttributes<HTMLImageElement>): React.JSX.Element {
+  const ref = React.useRef<HTMLImageElement>(null);
+  const [visible, setVisible] = React.useState(false);
+  React.useEffect(() => {
+    if (!ref.current || !('IntersectionObserver' in window)) {
+      setVisible(true);
+      return;
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, {rootMargin: '240px'});
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return (
+    <picture>
+      {!visible && <source media="(scripting: enabled)"
+        srcSet="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%202000%201126'/%3E" />}
+      <img {...props} ref={ref} loading="lazy" decoding="async"
+        alt={props.alt || 'PortSIP ONE on desktop and mobile'} />
+    </picture>
+  );
+}
+
+// Docusaurus types plain .md as a component without the MDX runtime props.
+const AboutPortSIP = AboutMarkdown as React.ComponentType<{components: {img: typeof AboutImage}}>;
+
 export default function Home(): React.JSX.Element {
   return (
     <Layout
@@ -160,7 +192,7 @@ export default function Home(): React.JSX.Element {
       <main>
         <DocSectionsGrid />
         <article className={`container markdown ${styles.about}`} id="what-is-portsip">
-          <AboutPortSIP />
+          <AboutPortSIP components={{img: AboutImage}} />
         </article>
       </main>
     </Layout>
