@@ -305,10 +305,19 @@ curl() {
     [[ "${args[$i]}" == "-o" ]] && body_out="${args[$((i+1))]}"
   done
   if [[ "${url}" == *"/release-meta.json" ]]; then
+    if [[ -n "${MOCK_HC_PATTERN:-}" ]]; then printf 'm' >> "$TMP_ROOT/meta-probes"; fi
     printf 'HTTP/1.1 200 OK\r\nX-PortSIP-Release: %s\r\n\r\n' "${MOCK_HC_HDR}" > "${hdr_out}"
     printf '{"releaseId":"%s","siteUrl":"%s"}\n' "${MOCK_HC_BODY}" "${MOCK_HC_SITE}" > "${body_out}"
     printf '200'
   elif [[ "${url}" == *"/version-22.1" ]]; then
+    if [[ -n "${MOCK_HC_PATTERN:-}" ]]; then
+      local round
+      round="$(cat "$TMP_ROOT/meta-probes")"
+      if [[ "${MOCK_HC_PATTERN:${#round}-1:1}" != g ]]; then
+        printf '301 https://support.portsip.com/intentionally-wrong'
+        return 0
+      fi
+    fi
     printf '301 %s' "${MOCK_HC_LOC}"
   elif [[ "${url}" == *"/__portsip_healthcheck_nonexistent_404__" ]]; then
     printf '404'
@@ -334,6 +343,29 @@ MOCK_HC_BODY="20261218-020000-1111111"
 MOCK_HC_SITE="https://docs.portsip.com"
 T12_OUT="$(run_healthcheck "20261218-020000-1111111" 2>&1 || true)"
 echo "${T12_OUT}" | grep -q "did not match" || { echo "FAIL T12d: ${T12_OUT}"; exit 1; }
+MOCK_HC_SITE="https://support.portsip.com"
+# One stale redirect after a valid probe must reset the consecutive count.
+# Redirections on a different worker cannot be trusted on the next attempt.
+(
+  HEALTHCHECK_RETRIES=4
+  sleep() { :; }
+  for MOCK_HC_PATTERN in gbgg bggg gbgb bbbb; do
+    : > "$TMP_ROOT/meta-probes"
+    if run_healthcheck "$MOCK_HC_HDR" >"$TMP_ROOT/probe.log" 2>&1; then
+      case "$MOCK_HC_PATTERN" in
+        gbgg) expected=mmmm ;;
+        bggg) expected=mmm ;;
+        *) echo "FAIL T12e: accepted $MOCK_HC_PATTERN"; exit 1 ;;
+      esac
+    else
+      [[ "$MOCK_HC_PATTERN" == gbgb || "$MOCK_HC_PATTERN" == bbbb ]] || exit 1
+      expected=mmmm
+    fi
+    [[ "$(cat "$TMP_ROOT/meta-probes")" == "$expected" ]] || exit 1
+    grep -q '301 Location mismatch' "$TMP_ROOT/probe.log"
+  done
+  echo "PASS T12e: stale redirect resets the entire check, persistent or alternating failures rejected"
+)
 echo "PASS T12: Healthcheck passes true baseline & rejects mutated host, header, releaseId, or siteUrl"
 
 run_healthcheck() {

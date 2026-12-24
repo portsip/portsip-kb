@@ -619,12 +619,36 @@ expected_origin() {
 
 run_healthcheck() {
   local expected_release_id="$1"
-  local expected_site_url="https://${HEALTHCHECK_HOST}"
   if [[ "${SKIP_HEALTHCHECK:-0}" == "1" ]]; then
     log "Healthcheck skipped via SKIP_HEALTHCHECK=1"
     return 0
   fi
 
+  # A graceful reload can send successive fresh connections to different
+  # workers. Repeat the entire set, including the release header and body.
+  # A stale redirect invalidates the round, including any prior success.
+  local attempt=0 consecutive=0 required=2
+  if (( HEALTHCHECK_RETRIES == 1 )); then required=1; fi
+  while (( attempt < HEALTHCHECK_RETRIES )); do
+    attempt=$((attempt + 1))
+    if check_release_once "$expected_release_id"; then
+      consecutive=$((consecutive + 1))
+      if (( consecutive >= required )); then
+        log "Healthcheck PASSED (release=$expected_release_id, siteUrl & Nginx reload verified, consecutive=$consecutive)"
+        return 0
+      fi
+    else
+      consecutive=0
+    fi
+    if (( attempt < HEALTHCHECK_RETRIES )); then sleep 0.5; fi
+  done
+  log "Healthcheck FAILED: $expected_release_id did not stabilize in $attempt rounds"
+  return 1
+}
+
+check_release_once() {
+  local expected_release_id="$1"
+  local expected_site_url="https://${HEALTHCHECK_HOST}"
   local curl_opts=(-sS --max-time 10 -H "Connection: close" --resolve "${HEALTHCHECK_HOST}:${HEALTHCHECK_PORT}:${HEALTHCHECK_ADDR}")
   if [[ "${HEALTHCHECK_VERIFY_TLS}" != "1" ]]; then
     curl_opts+=(-k)
@@ -637,19 +661,12 @@ run_healthcheck() {
   origin="$(expected_origin)"
   local base_url="${origin}"
 
-  local attempt=0
-  local reload_verified=0
-  while (( attempt < HEALTHCHECK_RETRIES )); do
-    attempt=$((attempt + 1))
-    local hdr_file body_file
-    hdr_file="$(mktemp /tmp/portsip-hc-hdr.XXXXXX)"
-    body_file="$(mktemp /tmp/portsip-hc-body.XXXXXX)"
-    local code_meta
-    code_meta="$(curl "${curl_opts[@]}" -D "${hdr_file}" -o "${body_file}" -w '%{http_code}' "${base_url}/release-meta.json" || echo "000")"
-    local hdr_rel=""
-    hdr_rel="$(grep -i '^x-portsip-release:' "${hdr_file}" | tail -n 1 | cut -d':' -f2- | tr -d ' \r\n' || true)"
-    local body_ok=0
-    if [[ "${code_meta}" == "200" ]] && python3 - "${body_file}" "${expected_release_id}" "${expected_site_url}" <<'PY'
+  local hdr_file body_file code_meta hdr_rel body_ok=0
+  hdr_file="$(mktemp /tmp/portsip-hc-hdr.XXXXXX)" || return 1
+  body_file="$(mktemp /tmp/portsip-hc-body.XXXXXX)" || { rm -f "$hdr_file"; return 1; }
+  code_meta="$(curl "${curl_opts[@]}" -D "${hdr_file}" -o "${body_file}" -w '%{http_code}' "${base_url}/release-meta.json" || echo "000")"
+  hdr_rel="$(grep -i '^x-portsip-release:' "${hdr_file}" | tail -n 1 | cut -d':' -f2- | tr -d ' \r\n' || true)"
+  if [[ "${code_meta}" == "200" ]] && python3 - "${body_file}" "${expected_release_id}" "${expected_site_url}" <<'PY'
 import json, sys
 body_path, want_id, want_site = sys.argv[1:4]
 try:
@@ -660,19 +677,11 @@ except Exception:
 if d.get('releaseId') != want_id or d.get('siteUrl') != want_site:
     raise SystemExit(1)
 PY
-    then
-      body_ok=1
-    fi
-    rm -f "${hdr_file}" "${body_file}"
-
-    if [[ "${body_ok}" == "1" && "${hdr_rel}" == "${expected_release_id}" ]]; then
-      reload_verified=1
-      break
-    fi
-    sleep 0.5
-  done
-
-  if [[ "${reload_verified}" != "1" ]]; then
+  then
+    body_ok=1
+  fi
+  rm -f "${hdr_file}" "${body_file}" || return 1
+  if [[ "$body_ok" != "1" || "$hdr_rel" != "$expected_release_id" ]]; then
     log "Healthcheck FAILED: release-meta.json (releaseId/siteUrl) or X-PortSIP-Release header did not match ${expected_release_id} / ${expected_site_url}"
     return 1
   fi
@@ -697,7 +706,6 @@ PY
   code_404="$(curl "${curl_opts[@]}" -o /dev/null -w '%{http_code}' "${base_url}/__portsip_healthcheck_nonexistent_404__" || echo "000")"
   [[ "${code_404}" == "404" ]] || { log "Healthcheck FAILED: bogus path returned ${code_404}"; return 1; }
 
-  log "Healthcheck PASSED (origin=${origin}, release=${expected_release_id}, siteUrl & Nginx reload verified)"
   return 0
 }
 
