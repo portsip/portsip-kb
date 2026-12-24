@@ -27,11 +27,23 @@ const file=u=>'build'+(u==='/'?'/index':u)+'.html';
 const base=process.env.SITE_URL||'https://docs.portsip.com';
 const errors=[],headers=new Map(),links=[],images=new Set();
 const check=(condition,msg)=>{if(!condition) errors.push(msg);};
+const sitemap=load(read('build/sitemap.xml'),{xmlMode:true});
+const locations=sitemap('urlset > url > loc').toArray().map(n=>sitemap(n).text());
+const listed=new Set(locations);
+check(listed.size===locations.length,'Duplicate sitemap URLs');
+for(const u of preserved)check(listed.has(base+u),'Missing sitemap entry '+u);
+for(const url of listed){
+  check(url.startsWith(base+'/') && !/^\/search\/?$/.test(new URL(url).pathname),
+    'Wrong origin or search utility in sitemap '+url);
+}
 let rendered=0;
 for(const row of rows){
  if(row.owner==='scalar')continue;
  const u=row.path;
  const $=load(read(file(u)));
+ const brand=$('a.navbar__brand');
+ check(brand.length===1 && brand.attr('href')==='https://www.portsip.com/' &&
+   brand.attr('target')==='_self',u+' incorrect navbar logo link');
  if(row.sidebar==='pbxGuideSidebar'){
    const menu=$('aside .menu__link[href]').toArray().map(n=>$(n).attr('href'));
    check(menu.length>0,row.line+' missing PBX navigation');

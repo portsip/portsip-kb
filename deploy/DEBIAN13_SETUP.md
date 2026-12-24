@@ -104,6 +104,25 @@ sudo nginx -t && sudo systemctl reload nginx
 
 > **Note**: If `/etc/nginx/nginx.conf` already defines `map_hash_bucket_size`, raise it to `128` there and remove the duplicate directive from `/etc/nginx/conf.d/portsip-kb-map.conf`.
 
+### Public documentation on docs.portsip.com
+
+The live documentation site uses the GitHub environment named `staging` and its required reviewer. Keep `HEALTHCHECK_HOST=docs.portsip.com` and the same deployment target. The support cutover template redirects this hostname away and is reserved for a separate cutover.
+
+After the pilot and explicit authorization to allow indexing, keep the host's current certificate paths and listen addresses. Back up the existing site and use the deployment lock while installing the public configuration. Keep the existing map and release links intact.
+
+1. Install [portsip-docs-headers.conf](./portsip-docs-headers.conf) and [nginx-docs-public.conf](./nginx-docs-public.conf) in `/etc/nginx/snippets/` as root with mode `0644`.
+2. In the docs virtual host change **every** staging header include to `/etc/nginx/snippets/portsip-docs-headers.conf`. Include `/etc/nginx/snippets/nginx-docs-public.conf` once inside its TLS server after `index index.html;`. The [Debian drill](../tests/debian13/drill.sh) tests this opt-in configuration and the original isolated pilot separately.
+3. Check `nginx -t`, reload Nginx, and run the trusted verifier with the current and previous release IDs. Restore the saved configuration and reload if verification fails.
+
+```bash
+sudo python3 -I /root/portsip-pilot/verify-staging.py --public-docs --full \
+  --release "$(basename "$(readlink -f /var/www/portsip-kb/current)")" \
+  --previous "$(basename "$(readlink -f /var/www/portsip-kb/previous)")" \
+  --audit /root/portsip-pilot/portsip-url-audit.json
+```
+
+Public mode keeps the search results accessible with `noindex, follow`. The build omits this utility from the sitemap. The verifier checks every preserved URL, the docs-only sitemap and robots policy. The original pilot checks still require `noindex, nofollow` when run without `--public-docs`.
+
 ## 6. Validate the release path and run the staging drill
 
 Scan Markdown, screenshots, links and JSON samples for secrets and personal data before making the repository public. Complete the release controls in section 3 before an authorized staging drill. For private repositories, give the builder read access if using manual builds.

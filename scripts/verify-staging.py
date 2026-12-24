@@ -21,6 +21,7 @@ import ssl
 import stat
 import subprocess
 import sys
+import xml.etree.ElementTree as ET
 
 HOST = "docs.portsip.com"
 ORIGIN = "https://" + HOST
@@ -168,7 +169,13 @@ def pilot(conn, auth, args):
         body = response.read()
         check(response.status == status, f"{path} expected {status}, got {response.status}")
         robots = response.getheader("X-Robots-Tag", "").lower()
-        check({s.strip() for s in robots.split(",")} == {"noindex", "nofollow"}, f"{path} robots")
+        if args.public_docs:
+            search = path.split("?")[0] in ("/search", "/search/", "/search.html")
+            check(robots == ("noindex, follow" if search else ""), f"{path} public robots")
+            check(response.getheader("X-Content-Type-Options") == "nosniff", f"{path} nosniff")
+            check(response.getheader("Referrer-Policy") == "strict-origin-when-cross-origin", f"{path} referrer")
+        else:
+            check({s.strip() for s in robots.split(",")} == {"noindex", "nofollow"}, f"{path} robots")
         if cache:
             directives = {c.strip() for c in response.getheader("Cache-Control", "").split(",")}
             check(directives == set(cache.split(", ")), f"{path} unexpected cache {directives}")
@@ -185,6 +192,24 @@ def pilot(conn, auth, args):
     probe()
     get("/", file="index.html")
     get("/search/?q=Twilio", file="search.html")
+    if args.public_docs:
+        get("/search", file="search.html")
+        get("/search.html", file="search.html")
+        response, robots = get("/robots.txt")
+        check(response.getheader("Content-Type", "").startswith("text/plain"), "robots.txt type")
+        check(robots.decode().splitlines() == ["User-agent: *", "Allow: /", "", "Sitemap: " + ORIGIN + "/sitemap.xml"],
+              "robots.txt must point to this origin")
+        response, xml = get("/sitemap.xml", file="sitemap.xml")
+        check("xml" in response.getheader("Content-Type", ""), "sitemap type")
+        ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+        tree = ET.fromstring(xml)
+        check(tree.tag == ns + "urlset", "sitemap namespace")
+        urls = [row.findtext(ns + "loc") for row in tree]
+        check(len(urls) == len(set(urls)) and all(u and u.startswith(ORIGIN + "/") for u in urls),
+              "sitemap has duplicate or foreign URLs")
+        check(ORIGIN + "/" in urls and not {ORIGIN + "/search", ORIGIN + "/search/"}.intersection(urls),
+              "sitemap must include home and omit search")
+        print(f"PASS public docs robots.txt and sitemap.xml with {len(urls)} unique URLs")
     versions = ["22.9.2", "22.9", "22.8", "22.6", "22.5", "22.3", "22.2"]
     roots = [API + "/version-" + v for v in versions]
     destinations = [*SAMPLES, API, *roots, *active]
@@ -197,6 +222,8 @@ def pilot(conn, auth, args):
                   for path in normal), "Unexpected canonical path")
         destinations = [path for path in normal if path != "/"] + active
         check(len(set(destinations)) == 1508 and "/" not in destinations, "Expected 1509 URLs including home")
+        if args.public_docs:
+            check({ORIGIN + p for p in destinations} <= set(urls), "Missing frozen sitemap URLs")
     for path in destinations:
         get(path, file=path[1:] + ".html")
     if args.full:
@@ -236,7 +263,10 @@ def main():
     parser.add_argument("--previous", help="Expected previous release ID, or 'none' for A")
     parser.add_argument("--audit", type=Path, help="Optional frozen portsip-url-audit.json")
     parser.add_argument("--full", action="store_true", help="Check every frozen document and both license aliases")
+    parser.add_argument("--public-docs", action="store_true", help="Check public docs.portsip.com instead of the noindex pilot")
     args = parser.parse_args()
+    if args.public_docs and not args.release:
+        parser.error("--public-docs requires --release and --previous")
     if args.full and not args.audit:
         parser.error("--full requires the frozen --audit JSON")
     if bool(args.release) != bool(args.previous) or (args.audit and not args.release):
@@ -250,5 +280,5 @@ def main():
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, subprocess.CalledProcessError, http.client.HTTPException) as exc:
+    except (OSError, ValueError, KeyError, ET.ParseError, subprocess.CalledProcessError, http.client.HTTPException) as exc:
         sys.exit(f"FAIL staging verification: {exc}")

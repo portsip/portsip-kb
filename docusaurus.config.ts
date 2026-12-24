@@ -97,6 +97,10 @@ const config: Config = {
           showLastUpdateTime: false,
         },
         blog: false,
+        sitemap: {
+          // The local search page is a utility with its own noindex policy.
+          ignorePatterns: ['/search', '/search/'],
+        },
         theme: {
           customCss: './src/css/custom.css',
         },
@@ -114,6 +118,8 @@ const config: Config = {
       logo: {
         alt: 'PortSIP',
         src: 'img/portsip-wordmark.png',
+        href: 'https://www.portsip.com/',
+        target: '_self',
         width: 86,
         height: 42,
       },

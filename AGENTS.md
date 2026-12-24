@@ -15,6 +15,7 @@ This file defines the mandatory architecture, design standards, migration rules,
 - **Interactive UI/UX Visual Reference**: [`./audit/docs-portsip-preview.html`](./audit/docs-portsip-preview.html)
 - **Production Infrastructure**: **Debian 13 (Trixie) + Nginx** serving `/var/www/portsip-kb/current/build`
 - **Domain Rollout**:
+  - **Current deployment**: `https://docs.portsip.com` is public and indexable with its own sitemap. Only the search utility is excluded. Keep GitHub's `staging` environment and manual approval. See [public docs setup](./deploy/DEBIAN13_SETUP.md#public-documentation-on-docsportsipcom). Keep the isolated pilot checks below and defer the support cutover until explicitly requested.
   - **Stage 1 (Pilot & Staging)**: `https://docs.portsip.com` (`X-Robots-Tag: noindex, nofollow` + access control / Basic Auth if strict non-indexing is required; note Google's warning that `robots.txt Disallow` alone can prevent crawlers from seeing `noindex`)
   - **Stage 2 (Production Cutover)**: `https://support.portsip.com` (TLS cert pre-issued via **DNS-01** before DNS cutover), with `https://docs.portsip.com` issuing `301` redirects to `https://support.portsip.com$request_uri`
 

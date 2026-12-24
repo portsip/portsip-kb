@@ -224,6 +224,8 @@ async function main() {
         gradient: getComputedStyle(title.closest('header')).backgroundImage,
         logo: logo?.naturalWidth === 222 && logo.naturalHeight === 108 &&
           new URL(logo.src).pathname === '/img/portsip-wordmark.png',
+        logoHref: logo?.closest('a')?.href,
+        logoTarget: logo?.closest('a')?.target,
         buttons: document.querySelectorAll('header.hero a.button').length,
         cards: cards.length,
         columns: new Set(cards.map(c => Math.round(c.getBoundingClientRect().left))).size,
@@ -235,6 +237,8 @@ async function main() {
     assert(home.bodySize === '16px' && home.font.startsWith('system-ui') && home.titleSize === '52px',
       'Homepage typography');
     assert(home.logo && home.buttons === 2, 'Homepage hero');
+    assert(home.logoHref === 'https://www.portsip.com/' && home.logoTarget === '_self',
+      'Navbar logo must open the PortSIP website in the current tab');
     // Verify the image selected by the page CSS, including its local content hash.
     const banners = await cdp.evalJson(`
       const root = document.documentElement;

@@ -160,6 +160,18 @@ stage=rollback
 verify "$a" "$b"
 echo '::notice::Chromium passed. Rejected C and rolled back to A, previous B, map A. Four HTTPS checks each passed 1096 active and 656 retired URLs.'
 
+# Exercise public docs on the same hostname, without changing the release or CI environment.
+stage=public-docs
+install -m 644 /config/portsip-docs-headers.conf /config/nginx-docs-public.conf /etc/nginx/snippets/
+sed -e 's/portsip-staging-headers.conf/portsip-docs-headers.conf/g' \
+    -e '/^    index index.html;$/a\    include /etc/nginx/snippets/nginx-docs-public.conf;' \
+    /config/nginx-staging.conf > /etc/nginx/sites-available/portsip-kb.conf
+nginx -t
+nginx -s reload
+curl -qfsS --noproxy '*' --max-time 10 --retry 5 --retry-delay 1 --retry-all-errors \
+  --resolve docs.portsip.com:443:127.0.0.1 https://docs.portsip.com/robots.txt -o /dev/null
+python3 /checks/verify-staging.py --public-docs --release "$a" --previous "$b" --audit /audit.json --full
+
 # Only replace the vhost inside the disposable, network-isolated container.
 # The checked bundle stays a staging fixture. No production release is created.
 stage=production-template
