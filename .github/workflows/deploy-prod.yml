@@ -106,16 +106,35 @@ jobs:
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "activate ${RELEASE_ID}"
 
-      - name: Confirm the publicly served revision
+      - name: Confirm the approved revision over HTTPS
         env:
           SITE_URL: ${{ inputs.target == 'production' && 'https://support.portsip.com' || 'https://docs.portsip.com' }}
           RELEASE_ID: ${{ needs.verify.outputs.release_id }}
+          PRE_DNS: ${{ vars.PORTSIP_PRE_DNS }}
+          ORIGIN_IP: ${{ secrets.DEPLOY_HOST }}
         run: |
           set -euo pipefail
-          curl -fsS --retry 3 --max-time 20 -D "$RUNNER_TEMP/release.headers" "$SITE_URL/release-meta.json" |
-            jq -e '.releaseId == env.RELEASE_ID and .commit == env.GITHUB_SHA and .siteUrl == env.SITE_URL'
+          mode=public
+          opts=()
+          case "$PRE_DNS" in
+            true)
+              # Only the protected production environment can select the SSH origin.
+              # Keep support as the HTTP Host, TLS SNI and verification name.
+              test "$SITE_URL" = https://support.portsip.com
+              python3 -c 'import ipaddress,os; ipaddress.IPv4Address(os.environ["ORIGIN_IP"])'
+              opts=(--noproxy '*' --resolve "support.portsip.com:443:$ORIGIN_IP")
+              mode=origin
+              ;;
+            ''|false) ;;
+            *) echo 'Invalid PORTSIP_PRE_DNS setting' >&2; exit 1 ;;
+          esac
+          code=$(curl -qfsS --retry 3 --max-time 20 "${opts[@]}" \
+            -D "$RUNNER_TEMP/release.headers" -o "$RUNNER_TEMP/release.json" \
+            -w '%{http_code}' "$SITE_URL/release-meta.json")
+          test "$code" = 200
+          jq -e '.releaseId == env.RELEASE_ID and .commit == env.GITHUB_SHA and .siteUrl == env.SITE_URL and .ref == "refs/heads/main"' "$RUNNER_TEMP/release.json"
           tr -d '\r' < "$RUNNER_TEMP/release.headers" | grep -Fxi "x-portsip-release: $RELEASE_ID"
-          echo "Verified $RELEASE_ID at $SITE_URL" >> "$GITHUB_STEP_SUMMARY"
+          echo "Verified $RELEASE_ID at $SITE_URL ($mode)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Remove temporary runner identity
         if: always()

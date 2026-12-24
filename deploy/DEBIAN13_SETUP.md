@@ -164,6 +164,21 @@ curl -I https://docs.portsip.com/__nonexistent_404__
 
 Run the full §6.1 pilot on Debian 13 and Nginx. The homepage, six documents and five deep links must serve HTTP 200 and open the intended content. Include direct loads, refresh and schema expansion. A retired v22.1 URL must return one 301 to the API overview, which must serve 200. The future v22.10 URL must avoid that redirect. An unknown path must return 404. Check `X-Robots-Tag: noindex, nofollow` across staging pages, assets and error responses.
 
+### Prepare support before changing public DNS
+
+Preserve the public docs build and its routing map outside the production cleanup set. Use distinct Nginx map variables for the frozen docs host. Keep the company's other hosts, certificate paths and listen addresses intact. Start the production release directory without a current or previous link. Keep the same deployment lock. Install the production upload key with the restricted command and retire staging access to this directory. Set `HEALTHCHECK_HOST=support.portsip.com` and keep loopback TLS verification enabled.
+
+For the initial installation, omit the block between `# BEGIN docs consolidation` and `# END docs consolidation` in `nginx-prod.conf`. Test before reloading. Keep docs live until the production hostname has passed public acceptance. Run the reviewed checker from a root-owned directory.
+
+```bash
+sudo python3 verify-staging.py --production
+sudo python3 verify-staging.py --production --release "$current" --previous "$previous" --audit portsip-url-audit.json --full
+```
+
+For the first release set `previous=none`. Use a separate protected `production` environment limited to main. Only during preparation set its environment variable `PORTSIP_PRE_DNS=true`. Use the verified origin IPv4 address as `DEPLOY_HOST`. The approved job connects to that address with the support hostname and normal certificate validation. It checks the status, revision, environment and Nginx release header. A green origin check does not establish public DNS readiness.
+
+Rehearse two approved production releases and a same-host rollback. Check the official hostname over multiple networks after the DNS change. Remove `PORTSIP_PRE_DNS` to use normal public resolution for subsequent releases. Enable docs consolidation only after the public checks pass. Keep the prior service available until caches have expired and the rollback window has closed.
+
 ## 7. Recover after an interrupted command
 
 Inspect `sudo /usr/local/bin/sync-portsip-kb status`. After addressing reported faults, run `sudo /usr/local/bin/sync-portsip-kb recover`. Check status and the release probe again. An interrupted command may have committed already.

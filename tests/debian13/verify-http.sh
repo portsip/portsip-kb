@@ -22,6 +22,8 @@ request() {
   tr -d '\r' <"$tmp/headers" >"$tmp/fields"
   if [[ "$host" == docs.portsip.com ]]; then
     grep -Fixq 'X-Robots-Tag: noindex, nofollow' "$tmp/fields"
+  elif [[ "$url" == "https://$host/search"* && "$url" != "https://$host/search-index.json" ]]; then
+    grep -Fixq 'X-Robots-Tag: noindex, follow' "$tmp/fields"
   elif grep -iq '^X-Robots-Tag:' "$tmp/fields"; then
     echo 'Staging header on production response' >&2
     exit 1
@@ -65,6 +67,14 @@ if [[ "$1" == production ]]; then
   cmp "$tmp/expected-robots" "$tmp/body"
   request 'https://docs.portsip.com/search?q=pbx' 301
   grep -Fixq 'Location: https://support.portsip.com/search?q=pbx' "$tmp/fields"
+  request 'https://docs.portsip.com/development-portsip/rest-apis/version-22.1/about?q=pbx' 301
+  grep -Fixq 'Location: https://support.portsip.com/development-portsip/rest-apis?q=pbx' "$tmp/fields"
+  request "https://$host/sitemap-pages.xml" 301
+  grep -Fixq "Location: https://$host/sitemap.xml" "$tmp/fields"
+  for path in 'search' 'search/?q=pbx' 'search.html'; do
+    request "https://$host/$path" 200
+    cmp "$tmp/body" search.html
+  done
 else
   request "https://$host/robots.txt" 404
 fi

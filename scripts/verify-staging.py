@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the Debian 13 pilot on the server, using TLS to loopback only.
+"""Check a Debian 13 installation using TLS to loopback only.
 
 No DNS resolution, credential logging, redirects, root shell sourcing or deployment.
 Without --release this only checks the installation and TLS listener.
@@ -74,7 +74,7 @@ def read_config():
         config[key] = value
     for key, value in {"HEALTHCHECK_HOST": HOST, "HEALTHCHECK_ADDR": "127.0.0.1",
                        "HEALTHCHECK_PORT": "443", "HEALTHCHECK_VERIFY_TLS": "1"}.items():
-        check(config.get(key) == value, f"Unexpected staging setting: {key}")
+        check(config.get(key) == value, f"Unexpected deployment setting: {key}")
     check(config.get("SKIP_HEALTHCHECK", "0") == "0", "Skipped health checks")
     check(not any(key.startswith("PORTSIP_") and key != "PORTSIP_KB_REPO"
                   for key in config), "Check custom paths manually")
@@ -100,7 +100,7 @@ class LoopbackTLS(http.client.HTTPSConnection):
 
 
 def preflight():
-    check(os.geteuid() == 0, "Run the reviewed checker as root on the staging host")
+    check(os.geteuid() == 0, "Run the reviewed checker as root on the target host")
     os_info = platform.freedesktop_os_release()
     check(os_info.get("ID") == "debian" and os_info.get("VERSION_ID") == "13", "Expected Debian 13")
     trusted_file(SCRIPT, 0o755)
@@ -163,13 +163,14 @@ def paths(audit):
 def pilot(conn, auth, args):
     build = links(args.release, args.previous)
     active, retired = paths(args.audit)
+    public = args.public_docs or args.production
     def get(path, status=200, cache="no-cache", file=None):
         conn.request("GET", path, headers=auth)
         response = conn.getresponse()
         body = response.read()
         check(response.status == status, f"{path} expected {status}, got {response.status}")
         robots = response.getheader("X-Robots-Tag", "").lower()
-        if args.public_docs:
+        if public:
             search = path.split("?")[0] in ("/search", "/search/", "/search.html")
             check(robots == ("noindex, follow" if search else ""), f"{path} public robots")
             check(response.getheader("X-Content-Type-Options") == "nosniff", f"{path} nosniff")
@@ -186,13 +187,14 @@ def pilot(conn, auth, args):
     def probe():
         response, body = get("/release-meta.json", cache="no-store, no-cache", file="release-meta.json")
         meta = json.loads(body)
-        check(meta["siteUrl"] == ORIGIN and meta["releaseId"] == args.release
+        installed = json.loads((build.parent / "RELEASE_META.json").read_bytes())
+        check(meta == installed and meta["siteUrl"] == ORIGIN and meta["releaseId"] == args.release
               and response.getheader("X-PortSIP-Release") == args.release, "Release probe mismatch")
 
     probe()
     get("/", file="index.html")
     get("/search/?q=Twilio", file="search.html")
-    if args.public_docs:
+    if public:
         get("/search", file="search.html")
         get("/search.html", file="search.html")
         response, robots = get("/robots.txt")
@@ -209,7 +211,13 @@ def pilot(conn, auth, args):
               "sitemap has duplicate or foreign URLs")
         check(ORIGIN + "/" in urls and not {ORIGIN + "/search", ORIGIN + "/search/"}.intersection(urls),
               "sitemap must include home and omit search")
-        print(f"PASS public docs robots.txt and sitemap.xml with {len(urls)} unique URLs")
+        print(f"PASS {HOST} robots.txt and sitemap.xml with {len(urls)} unique URLs")
+        if args.production:
+            response, _ = get("/sitemap-pages.xml", 301, None)
+            check(response.getheader("Location") == ORIGIN + "/sitemap.xml", "GitBook sitemap redirect")
+            response, _ = get("/apps-guides/portsip-one-app/portsip-one-desktop-app", 301, None)
+            check(response.getheader("Location") == ORIGIN + "/apps-guides/portsip-one-desktop-app",
+                  "Desktop app redirect")
     versions = ["22.9.2", "22.9", "22.8", "22.6", "22.5", "22.3", "22.2"]
     roots = [API + "/version-" + v for v in versions]
     destinations = [*SAMPLES, API, *roots, *active]
@@ -222,10 +230,13 @@ def pilot(conn, auth, args):
                   for path in normal), "Unexpected canonical path")
         destinations = [path for path in normal if path != "/"] + active
         check(len(set(destinations)) == 1508 and "/" not in destinations, "Expected 1509 URLs including home")
-        if args.public_docs:
-            check({ORIGIN + p for p in destinations} <= set(urls), "Missing frozen sitemap URLs")
+        if public:
+            check({ORIGIN + "/", *(ORIGIN + p for p in destinations)} == set(urls),
+                  "Sitemap must match the frozen public URLs")
     for path in destinations:
-        get(path, file=path[1:] + ".html")
+        _, body = get(path, file=path[1:] + ".html")
+        if args.production:
+            check(f'rel="canonical" href="{ORIGIN}{path}"'.encode() in body, f"Wrong canonical: {path}")
     if args.full:
         aliases = data["observedAliasesOutsideSitemap"]
         check(len(aliases) == len({a["path"] for a in aliases}) == 2, "Invalid alias count")
@@ -258,13 +269,19 @@ def pilot(conn, auth, args):
 
 
 def main():
+    global HOST, ORIGIN
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--release", help="Expected current release ID")
     parser.add_argument("--previous", help="Expected previous release ID, or 'none' for A")
     parser.add_argument("--audit", type=Path, help="Optional frozen portsip-url-audit.json")
     parser.add_argument("--full", action="store_true", help="Check every frozen document and both license aliases")
-    parser.add_argument("--public-docs", action="store_true", help="Check public docs.portsip.com instead of the noindex pilot")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--public-docs", action="store_true", help="Check the public docs site")
+    mode.add_argument("--production", action="store_true", help="Check support.portsip.com on loopback")
     args = parser.parse_args()
+    if args.production:
+        HOST = "support.portsip.com"
+        ORIGIN = "https://" + HOST
     if args.public_docs and not args.release:
         parser.error("--public-docs requires --release and --previous")
     if args.full and not args.audit:
@@ -281,4 +298,4 @@ if __name__ == "__main__":
     try:
         main()
     except (OSError, ValueError, KeyError, ET.ParseError, subprocess.CalledProcessError, http.client.HTTPException) as exc:
-        sys.exit(f"FAIL staging verification: {exc}")
+        sys.exit(f"FAIL {HOST} verification: {exc}")

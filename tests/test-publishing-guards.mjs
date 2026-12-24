@@ -45,6 +45,15 @@ const upload = ci.jobs['build-check'].steps.find(step => step.uses?.startsWith('
 assert.match(upload.if, /github.event_name == 'push' && inputs.release_target == 'staging'\)/);
 assert.doesNotMatch(upload.if, /pull_request/);
 assert.match(deploy.steps[0].run, /commits\/main/);
+const probe = deploy.steps.find(step => step.env?.PRE_DNS);
+assert.equal(probe.env.PRE_DNS, '${{ vars.PORTSIP_PRE_DNS }}');
+assert.equal(probe.env.ORIGIN_IP, '${{ secrets.DEPLOY_HOST }}');
+assert.match(probe.run, /test "\$SITE_URL" = https:\/\/support\.portsip\.com/);
+assert.match(probe.run, /--resolve "support\.portsip\.com:443:\$ORIGIN_IP"/);
+assert.match(probe.run, /test "\$code" = 200/);
+assert.match(probe.run, /\.commit == env\.GITHUB_SHA and \.siteUrl == env\.SITE_URL/);
+assert.match(probe.run, /x-portsip-release: \$RELEASE_ID/i);
+assert.doesNotMatch(probe.run, /--insecure|--location|\s-[a-zA-Z]*[kL]/);
 assert.doesNotMatch(deploy.steps.map(s => s.run).join('\n'), /ssh-keyscan|StrictHostKeyChecking=no|--delete/);
 const drill = ci.jobs['build-check'].steps.find(step => step.run?.includes('bash tests/debian13/run.sh'));
 assert.equal(drill?.if, '${{ !inputs.release_target }}');
