@@ -42,12 +42,27 @@ check_gzip() {
 }
 
 if [[ "$1" == production ]]; then
-  # Wait for the new workers to accept connections after the isolated reload.
-  curl -qfsS --noproxy '*' --max-time 10 --retry 5 --retry-delay 1 --retry-all-errors \
-    --resolve support.portsip.com:443:127.0.0.1 https://support.portsip.com/robots.txt -o /dev/null
+  # Both templates return 200 and the test certificate covers both names.
+  # A worker draining the previous config can still serve the docs sitemap.
+  printf 'User-agent: *\nAllow: /\n\nSitemap: https://support.portsip.com/sitemap.xml\n' > "$tmp/expected-robots"
+  ready=0
+  for attempt in {1..30}; do
+    if curl -qfsS --noproxy '*' --max-time 3 --http2 \
+        --resolve support.portsip.com:443:127.0.0.1 https://support.portsip.com/robots.txt -o "$tmp/probe" \
+        && cmp -s "$tmp/expected-robots" "$tmp/probe"; then
+      ready=1
+      break
+    fi
+    sleep 0.25
+  done
+  if [[ "$ready" != 1 ]]; then
+    echo 'Timed out waiting for the support sitemap on the isolated listener' >&2
+    exit 1
+  fi
+  echo "Isolated support sitemap confirmed on probe $attempt"
   request "https://$host/robots.txt" 200
   grep -Eiq '^Content-Type: text/plain(;|$)' "$tmp/fields"
-  printf 'User-agent: *\nAllow: /\n\nSitemap: https://support.portsip.com/sitemap.xml\n' | cmp - "$tmp/body"
+  cmp "$tmp/expected-robots" "$tmp/body"
   request 'https://docs.portsip.com/search?q=pbx' 301
   grep -Fixq 'Location: https://support.portsip.com/search?q=pbx' "$tmp/fields"
 else
