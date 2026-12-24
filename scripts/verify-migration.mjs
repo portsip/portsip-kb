@@ -17,6 +17,18 @@ const standalone=docs.filter(r=>r.sidebar==='pbxGuideSidebar' && !r.parent &&
   ![8,242,247,265].includes(r.line));
 assert.equal(standalone.length,11);
 const omittedLinks=new Set(standalone.map(r=>r.path));
+// Check the visible topic groups and every first-level entry in source order.
+// Three single-index trees now show their direct children as peers of the index.
+const sectionsBySidebar = {
+ pbxGuideSidebar: 11, sipTrunksSidebar: 2, faqSidebar: 4, appsSidebar: 3,
+ developersSidebar: 3, v16Sidebar: 2, v12Sidebar: 3,
+};
+const openIndexes = new Set(rows.filter(r=>[8,161,284].includes(r.line)).map(r=>r.path));
+const expectedNav = new Map(Object.keys(sectionsBySidebar).map(name=>[name,
+ docs.filter(r=>r.sidebar===name && !omittedLinks.has(r.path) &&
+   (!r.parent || openIndexes.has(r.parent))).map(r=>r.path)]));
+const appIndex = expectedNav.get('appsSidebar')[0];
+expectedNav.get('pbxGuideSidebar').push(appIndex);
 const legacy=Object.values(audit.activeApiSubpaths).flat();
 const preserved=new Set([...rows.map(r=>r.path),...legacy]);
 assert.equal(preserved.size,1509);
@@ -61,13 +73,25 @@ for(const row of [...rows,...legacy.map(path=>({path,owner:'scalar'})),{path:'/s
    .map(n=>n.attribs.content).join(',');
  check(/\b(noindex|none)\b/i.test(robots)===(u==='/search'),u+' unexpected robots policy '+robots);
  if(row.owner==='scalar'||row.owner==='search')continue;
+ if (row.sidebar) {
+   const list=$('aside nav.menu > ul');
+   const titles=list.children('.kb-section').children('h2');
+   check(titles.length===sectionsBySidebar[row.sidebar] &&
+     list.children().first().hasClass('kb-section') &&
+     !list.find('.kb-section + .kb-section, .kb-section:last-child').length,
+     row.line+' missing or empty topic section in '+row.sidebar);
+   const top=list.children('li').children('a, .menu__list-item-collapsible').toArray()
+     .map(n=>$(n).is('a')?$(n).attr('href'):$(n).children('a').attr('href'));
+   check(JSON.stringify(top)===JSON.stringify(expectedNav.get(row.sidebar)),
+     row.line+' missing or reordered first-level link in '+row.sidebar);
+ }
  if(row.sidebar==='pbxGuideSidebar'){
    const menu=$('aside .menu__link[href]').toArray().map(n=>$(n).attr('href'));
    check(menu.length>0,row.line+' missing PBX navigation');
    check(!menu.some(href=>omittedLinks.has(href)),row.line+' standalone article in PBX menu');
    const labels=$('aside nav.menu > ul > li > .menu__list-item-collapsible > a')
      .toArray().map(n=>$(n).text().trim());
-   check(labels.length===5 && labels.at(-1)==='App Guides',row.line+' PBX top-level navigation');
+   check(labels.at(-1)==='App Guides' && menu.includes(appIndex),row.line+' App Guides in PBX navigation');
  }
  const h=$('h1');
  const label=row.owner==='homepage'?'Welcome to PortSIP Documentation':row.title;

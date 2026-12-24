@@ -96,6 +96,11 @@ const config: Config = {
           editUrl: 'https://github.com/portsip/portsip-kb/edit/main/',
           numberPrefixParser: false,
           showLastUpdateTime: false,
+          admonitions: {
+            extendDefaults: true,
+            keywords: ['failed', 'failure', 'error'],
+          },
+          rehypePlugins: [require('./plugins/portsip-doc-signals')],
         },
         blog: false,
         sitemap: {
@@ -103,7 +108,7 @@ const config: Config = {
           ignorePatterns: ['/search', '/search/'],
         },
         theme: {
-          customCss: './src/css/custom.css',
+          customCss: ['./src/css/custom.css', './src/css/documentation.css'],
         },
       } satisfies Preset.Options,
     ],
@@ -270,8 +275,26 @@ const config: Config = {
       copyright: `Copyright © ${new Date().getFullYear()} PortSIP Solutions, Inc. Built with Docusaurus.`,
     },
     prism: {
-      theme: prismThemes.github,
-      darkTheme: prismThemes.dracula,
+      theme: {
+        ...prismThemes.github,
+        styles: [
+          ...prismThemes.github.styles,
+          {types: ['comment', 'prolog', 'doctype', 'cdata'], style: {color: '#606974'}},
+          {types: ['property', 'keyword', 'attr-name', 'selector', 'function-variable', 'atrule'], style: {color: '#095ecd'}},
+          {types: ['string', 'attr-value', 'inserted'], style: {color: '#12623c'}},
+          {types: ['entity', 'url', 'symbol', 'number', 'boolean', 'variable', 'constant', 'regex'], style: {color: '#03697d'}},
+          {types: ['function', 'deleted', 'tag'], style: {color: '#af343b'}},
+        ],
+      },
+      darkTheme: {
+        ...prismThemes.dracula,
+        styles: [
+          ...prismThemes.dracula.styles,
+          {types: ['comment'], style: {color: '#acb5c2'}},
+          {types: ['property', 'keyword', 'variable', 'prolog', 'constant', 'builtin', 'tag', 'selector'], style: {color: '#83b8ff'}},
+          {types: ['string', 'char', 'inserted', 'function'], style: {color: '#91e8b7'}},
+        ],
+      },
       additionalLanguages: [
         'bash',
         'json',

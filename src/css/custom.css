@@ -1,16 +1,17 @@
-@import '@fontsource-variable/roboto/wght.css';
-@import '@fontsource-variable/roboto/wght-italic.css';
+@import '@fontsource-variable/inter/wght.css';
+@import '@fontsource-variable/inter/wght-italic.css';
+@import '@fontsource/titillium-web/600.css';
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 
 /**
- * 1:1 Verified Design System matching https://docs.nats.io/
- * - Fonts are served from the KB origin. Only documentation uses the reading fonts.
+ * Self-hosted reading fonts and shared PortSIP colors.
  * - No -webkit-font-smoothing: antialiased (preserves crisp Windows rendering)
  * - Desktop-only (>= 997px) navbar stroke icons (zero 390px mobile overflow!)
  * - 1024px zero-wrap, zero-truncation navbar keeping 16px main nav links
  */
 
 :root {
+  --kb-reading-font: 'Inter Variable', Inter, system-ui, Arial, sans-serif;
   --ifm-font-family-base: system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu,
     Cantarell, 'Noto Sans', sans-serif;
   --ifm-heading-font-family: var(--ifm-font-family-base);
@@ -222,53 +223,50 @@
   }
 }
 
-/* Match the former support site on documentation pages without changing the
-   homepage, Scalar or the browser's native font smoothing. */
+/* Keep the existing homepage banner, Scalar UI and native font smoothing. */
 html.docs-wrapper {
-  --ifm-font-family-base: 'Roboto Variable', Roboto, system-ui, Arial, sans-serif;
-  --ifm-heading-font-family: var(--ifm-font-family-base);
+  --ifm-font-family-base: var(--kb-reading-font);
+  --ifm-heading-font-family: 'Titillium Web', var(--kb-reading-font);
   --ifm-font-family-monospace: 'IBM Plex Mono', Consolas, monospace;
-  --ifm-line-height-base: 1.625;
+  --ifm-line-height-base: 1.5;
 }
 
 html.docs-wrapper[data-theme='light'] {
-  --ifm-font-color-base: #1a1d23;
+  --ifm-font-color-base: #18181b;
 }
 
 .docs-wrapper article {
   text-rendering: auto;
 }
 
-.markdown h1:first-child,
-.markdown > h1 {
-  font-size: 2.5rem;
-  font-weight: 700;
-  line-height: 1.25;
+.theme-doc-markdown :is(h1,h2,h3,h4,h5,h6) {
+  font-family: var(--ifm-heading-font-family);
+  font-weight: 600;
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+.theme-doc-markdown h1:first-child,
+.theme-doc-markdown > h1 {
+  font-size: clamp(1.75rem, 1.375rem + 1.5vw, 2.03125rem);
+  line-height: 1.2;
+  margin-bottom: 1.25rem;
   color: var(--nats-accent-blue);
 }
-
-.markdown h2 {
-  font-size: 2rem;
-  font-weight: 600;
-  line-height: 1.25;
-}
-
-.markdown p,
-.markdown li {
+.theme-doc-markdown h2 { font-size: clamp(1.375rem, 1.1rem + .9vw, 1.75rem); }
+.theme-doc-markdown h3 { font-size: clamp(1.25rem, 1rem + .6vw, 1.5rem); }
+.theme-doc-markdown h4 { font-size: 1.25rem; }
+.theme-doc-markdown p,
+.theme-doc-markdown li {
   font-size: 16px;
   font-weight: 400;
-  line-height: 1.625;
+  line-height: 1.5;
 }
+.theme-doc-markdown :is(ol,ul):not(.tabs) > li { line-height: 1.8; }
 
 .menu__link {
   font-size: 16px;
   font-weight: 500;
   line-height: 1.25;
-}
-
-/* Rounded pill search input matching docs.nats.io */
-.navbar__search-input {
-  border-radius: 2rem !important;
 }
 
 /* Legacy REST API compatibility breadcrumb & version bar */

@@ -729,9 +729,14 @@ async function main() {
         const h1 = document.querySelector('article h1')?.textContent?.trim() || '';
         await document.fonts.ready;
         const paragraph = getComputedStyle(document.querySelector('article p'));
-        const readingFont = paragraph.fontFamily.includes('Roboto Variable') &&
-          paragraph.fontSize === '16px' && paragraph.lineHeight === '26px' &&
-          [...document.fonts].some(f => f.family.includes('Roboto Variable') && f.status === 'loaded');
+        const heading = getComputedStyle(document.querySelector('article h1'));
+        const section = getComputedStyle(document.querySelector('aside .kb-section h2'));
+        const loaded = family => [...document.fonts].some(f => f.family.includes(family) && f.status === 'loaded');
+        const readingFont = paragraph.fontFamily.includes('Inter Variable') &&
+          paragraph.fontSize === '16px' && paragraph.lineHeight === '24px' &&
+          heading.fontFamily.includes('Titillium Web') && heading.fontWeight === '600' &&
+          section.fontFamily.includes('Inter Variable') && section.fontSize === '13px' &&
+          section.fontWeight === '600' && loaded('Inter Variable') && loaded('Titillium Web');
         const imgEls = Array.from(document.querySelectorAll('article img'));
         for (const img of imgEls) {
           img.loading = 'eager';
@@ -784,7 +789,7 @@ async function main() {
         assert(appLinks.length === expected.length &&
           expected.every(slug => appLinks.includes('/apps-guides/' + slug)), 'App Guides navigation');
       }
-      assert(info.readingFont, `[Pilot ${doc.path}] Expected a local Roboto face at 16/26`);
+      assert(info.readingFont, `[Pilot ${doc.path}] Local Inter body (16/24), section headings and Titillium Web titles`);
       if (doc.expectedTabs) {
         tabSwitchOk = await cdp.evalJson(`
           const tab400 = Array.from(document.querySelectorAll('article ul.tabs li[role="tab"]'))
@@ -833,6 +838,72 @@ async function main() {
       });
     }
 
+
+    // Check the desktop manual filter and controls without sending a query
+    // to the network or changing the system clipboard.
+    const hasFilter = await waitForCondition(cdp, "document.querySelector('aside .kb-filter input')");
+    assert(hasFilter, 'Manual title filter');
+    if (hasFilter) {
+      await cdp.evalJson("document.querySelector('aside .kb-filter input').focus()");
+      await cdp.send('Input.insertText', {text: 'install im service'});
+      const filtered = await waitForCondition(cdp, `
+        Array.from(document.querySelectorAll('aside .menu__link')).some(a =>
+          a.getAttribute('href') === location.pathname && a.offsetHeight > 0) &&
+        !Array.from(document.querySelectorAll('aside .menu__link')).some(a =>
+          a.textContent.trim() === 'App Guides')`);
+      assert(filtered, 'Filter keeps the matched article and its parents');
+      assert(await cdp.evalJson(`return document.querySelectorAll('aside .kb-section').length === 1 &&
+        document.querySelector('aside .kb-section h2')?.textContent === 'Installation and upgrades'`),
+        'Filter hides empty groups and keeps the section heading');
+      await pressKey('Escape','Escape',27);
+      await cdp.send('Input.insertText', {text: 'PBX administration'});
+      // "PBX administration" also matches the guide's index title. Check both
+      // matches and the order of the four chapter links in the matched group.
+      assert(await waitForCondition(cdp, `Array.from(document.querySelectorAll('aside .theme-doc-sidebar-menu > li'),
+        li => li.querySelector('h2, .menu__link')?.textContent.trim()).join('|') ===
+        'Getting started|PortSIP PBX Administration Guide|PBX administration|2 PortSIP PBX Management|3 Tenant Management|4 Phone Device Management|5 User Management'`),
+        'Title and section matches retain their respective headings and chapters');
+      await pressKey('Escape','Escape',27);
+      assert(await waitForCondition(cdp, `document.querySelector('aside .kb-filter input').value === '' &&
+        Array.from(document.querySelectorAll('aside .menu__link')).some(a => a.textContent.trim() === 'App Guides')`),
+      'Clear the filter with Escape');
+    }
+    // Check the compiled cascade in both themes. Optimizers can regroup
+    // equal-specificity custom properties and silently break dark mode.
+    const palette = await cdp.evalJson(`
+      const root = document.documentElement;
+      const original = root.dataset.theme;
+      try {
+        return ['light', 'dark'].map(theme => {
+          root.dataset.theme = theme;
+          const styles = getComputedStyle(root);
+          const read = key => styles.getPropertyValue('--kb-' + key).trim().toLowerCase();
+          return [read('accent'), read('text'), read('surface')].join('/');
+        });
+      } finally {
+        if (original == null) delete root.dataset.theme;
+        else root.dataset.theme = original;
+      }
+    `);
+    assert(palette[0] === '#3884ff/#202124/#fff' && palette[1] === '#5699ff/#e7e8ec/#242526',
+      'Manual light and dark palettes ' + JSON.stringify(palette));
+    const docStyles = await cdp.evalJson(`
+      const box = document.querySelector('article .kb-callout.kb-warning');
+      const inline = document.querySelector('article :not(pre) > code');
+      const pre = document.querySelector('article pre');
+      const copy = document.querySelector('.kb-code-actions button[title="Copy"]');
+      return {
+        callout: box && getComputedStyle(box).borderLeftWidth,
+        icon: box && getComputedStyle(box.querySelector('.kb-symbol')).maskImage !== 'none',
+        code: inline && getComputedStyle(inline).borderRadius,
+        copy: copy && copy.getBoundingClientRect().bottom <= pre.getBoundingClientRect().top + 1,
+        literal: !document.querySelector('article pre .kb-symbol'),
+      };
+    `);
+    results.documentationStyles = docStyles;
+    assert(docStyles.callout === '4px' && docStyles.icon && docStyles.code === '5px' &&
+      docStyles.copy && docStyles.literal, 'Callout and command styling ' + JSON.stringify(docStyles));
+
     // Exercise the actual Home link from a document, including the mobile
     // primary menu reached via "Back to main menu" on docs pages.
     results.homeNavigation = [];
@@ -867,6 +938,8 @@ async function main() {
     await cdp.evalJson("document.querySelector('button.navbar__toggle').click()");
     assert(await waitForCondition(cdp, "document.querySelector('.navbar-sidebar__back')"),
       'Mobile article sidebar');
+    assert(await waitForCondition(cdp, "document.querySelector('.navbar-sidebar .kb-section h2')?.textContent === 'Getting started'"),
+      'Mobile topic headings');
     await cdp.evalJson("document.querySelector('.navbar-sidebar__back')?.click()");
     assert(await waitForCondition(cdp, `(() => {
       const links = [...document.querySelectorAll('.navbar-sidebar a.menu__link')];
