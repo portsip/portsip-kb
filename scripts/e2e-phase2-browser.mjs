@@ -532,7 +532,18 @@ async function main() {
       );
 
       await cdp.send('Page.navigate', { url: `${BASE_URL}${rootPath}` });
-      const loaded = await waitScalarReady();
+      // Page.navigate can return while the previous Scalar DOM is still visible.
+      // The generic layout title is replaced asynchronously after hydration.
+      const loaded = await waitForCondition(cdp, `
+        location.pathname === ${JSON.stringify(rootPath)} &&
+        document.readyState === 'complete' &&
+        document.documentElement.dataset.hasHydrated === 'true' &&
+        document.querySelectorAll('a[href^="#tag/"]').length > 10 &&
+        document.querySelector('.download-button, button[aria-label*="Download"]') &&
+        document.title === ${JSON.stringify(expectedTitle)}
+      `, 25000);
+      // Check again after the initial render to catch titles overwritten on mount.
+      if (loaded) await sleep(1800);
       const rootInfo = await cdp.evalJson(`
         return {
           pathname: window.location.pathname,
@@ -543,7 +554,8 @@ async function main() {
           hasAskAiBtn: Array.from(document.querySelectorAll('button')).some(b => /ask ai/i.test(b.textContent || '')),
         };
       `);
-      assert(loaded, `[Scalar root v${rootVer}] failed to load`);
+      assert(loaded && rootInfo.pathname === rootPath,
+        `[Scalar root v${rootVer}] did not finish loading the requested version at ${rootInfo.pathname}`);
       assert(
         rootInfo.documentTitle === expectedTitle,
         `[Scalar root v${rootVer}] document.title mismatch: got="${rootInfo.documentTitle}" want="${expectedTitle}"`,
