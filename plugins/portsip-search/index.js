@@ -8,6 +8,13 @@ module.exports = function portSipSearch() {
       // Keep the search theme's existing keyboard, mobile, highlighting and
       // results-page UI. Only replace its index adapter in the browser build.
       return {
+        module: {
+          rules: [{
+            test: /[\\/]@easyops-cn[\\/]docusaurus-search-local[\\/]dist[\\/]client[\\/]client[\\/]theme[\\/]SearchBar[\\/]SearchBar\.jsx$/,
+            enforce: 'pre',
+            use: [path.join(__dirname, 'preserve-query-loader.js')],
+          }],
+        },
         plugins: [
           new currentBundler.instance.NormalModuleReplacementPlugin(
             /^\.\.\/searchByWorker$/,
