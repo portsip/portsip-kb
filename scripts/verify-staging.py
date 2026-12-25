@@ -160,6 +160,19 @@ def paths(audit):
     return active, flatten("retiredApiPaths", 656)
 
 
+def additional_articles(build, frozen):
+    """Derive additions from actual release files, independently of the sitemap."""
+    pages = {"/" + p.relative_to(build).as_posix()[:-5] for p in build.rglob("*.html")}
+    pages -= {"/404", "/index", "/search"}
+    check(frozen <= pages, "Missing frozen HTML files")
+    added = sorted(pages - frozen)
+    check(all(re.fullmatch(r"/[A-Za-z0-9_~-][A-Za-z0-9._~-]*(?:/[A-Za-z0-9_~-][A-Za-z0-9._~-]*)*", p)
+              for p in added), "Invalid additional article path")
+    catalog = json.loads((build / "search-catalog-v1.json").read_bytes())
+    check(pages <= {doc["u"] for doc in catalog["titles"]}, "Missing article in search catalog")
+    return added
+
+
 def pilot(conn, auth, args):
     build = links(args.release, args.previous)
     active, retired = paths(args.audit)
@@ -230,9 +243,11 @@ def pilot(conn, auth, args):
                   for path in normal), "Unexpected canonical path")
         destinations = [path for path in normal if path != "/"] + active
         check(len(set(destinations)) == 1508 and "/" not in destinations, "Expected 1509 URLs including home")
+        added = additional_articles(build, set(destinations))
+        destinations.extend(added)
         if public:
             check({ORIGIN + "/", *(ORIGIN + p for p in destinations)} == set(urls),
-                  "Sitemap must match the frozen public URLs")
+                  "Sitemap must match the frozen URLs plus all added articles")
     for path in destinations:
         _, body = get(path, file=path[1:] + ".html")
         if args.production:
@@ -248,7 +263,7 @@ def pilot(conn, auth, args):
             check(response.getheader("Location") == ORIGIN + target, f"{source} alias mismatch")
             get(target, file=target[1:] + ".html")
         get("/search-index.json", file="search-index.json")
-        print("PASS 1509/1509 frozen URLs matched the installed files, 2/2 license aliases and search index")
+        print(f"PASS 1509/1509 frozen URLs, {len(added)} additional articles, 2/2 license aliases and search index")
     for path in retired:
         response, _ = get(path, 301, None)
         check(response.getheader("Location") == ORIGIN + API, f"{path} must redirect directly to {API}")

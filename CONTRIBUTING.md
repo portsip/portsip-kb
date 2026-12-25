@@ -1,6 +1,6 @@
 # Contributing to PortSIP documentation
 
-Start with the [local preview](DEVELOPMENT.md#preview-locally). Create a branch from `main` and open a pull request with the URLs you changed and the checks you ran. Use synthetic data in examples and attach only sanitized screenshots.
+Start with the [local preview](DEVELOPMENT.md#preview-locally) and [Markdown article instructions](DEVELOPMENT.md#add-a-markdown-article). Contributors can open a pull request with the URLs changed and checks run. Maintainers can push directly to `main`. Use synthetic data in examples and attach only sanitized screenshots.
 
 ## Writing and migration
 
@@ -17,6 +17,7 @@ Use Node.js 22, npm, Bash, Python 3 and Chrome or Chromium. Start with a clean c
 ```bash
 npm ci
 node tests/test-publishing-guards.mjs
+node tests/test-articles.mjs
 npm run typecheck
 bash tests/test-sync-portsip-kb.sh
 npm run build
@@ -38,4 +39,4 @@ Direct CI also rehearses the packaged build with real Nginx and SSH in a disposa
 
 ## Release boundary
 
-Pull requests and pushes run checks with read-only repository permissions. Do not add deployment credentials to CI. Keep release secrets in the corresponding protected GitHub environment. Website publication requires separate authorization and the [release procedure](deploy/DEBIAN13_SETUP.md).
+Pull requests and pushes run checks with read-only repository permissions. Keep deployment credentials in the protected GitHub environment. Each push to `main` starts a new build. Only the production reviewer can approve its release to [support.portsip.com](https://support.portsip.com/). Follow the [publication steps](DEVELOPMENT.md#publish-to-supportportsipcom).

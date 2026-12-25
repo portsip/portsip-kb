@@ -66,8 +66,9 @@ function present(name: string, items: Props['sidebar']): Props['sidebar'] {
     return [{type: 'link', href: item.href, label: item.label, unlisted: item.linkUnlisted}, ...item.items];
   });
   for (const item of entries) {
-    const slug = item.type !== 'html' && item.href?.split('/').pop();
-    const title = slug && anchors[slug];
+    // A new guide can reuse a final slug such as "overview" in another folder.
+    const slug = item.type !== 'html' && !item.customProps?.kbAutoArticle && item.href?.split('/').pop();
+    const title = slug && Object.prototype.hasOwnProperty.call(anchors, slug) && anchors[slug];
     if (title) {
       // Only the static labels defined above are rendered as HTML.
       rows.push({

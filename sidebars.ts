@@ -1144,4 +1144,4 @@ const sidebars: SidebarsConfig = {
   ]
 };
 
-export default sidebars;
+export default require('./plugins/portsip-articles').withArticleSlots(sidebars);

@@ -207,7 +207,7 @@ if(process.argv.includes('--write')){
    '// Ordered by the reviewed source manifest. The homepage and Scalar own their routes.',
    'const sidebars: SidebarsConfig = '+JSON.stringify(sidebars,null,2)+';',
    '',
-   'export default sidebars;',
+   "export default require('./plugins/portsip-articles').withArticleSlots(sidebars);",
    '',
  ].join('\n'));
  console.log('Wrote 405 docs, the homepage introduction, seven sidebars and localized assets.');

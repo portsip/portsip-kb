@@ -1,6 +1,6 @@
 # Debian 13 (Trixie) + Nginx Setup Runbook for `portsip-kb` (Phase 2.5 preparation)
 
-This runbook configures staging at https://docs.portsip.com and a separate, manually authorized production rollout at https://support.portsip.com.
+Production runs at https://support.portsip.com. A push to `main` prepares the release. The protected `production` environment requires the designated reviewer's approval before publication. The `docs.portsip.com` examples below describe the isolated rehearsal or a separately provisioned staging host.
 
 ## Isolated rehearsal and its limits
 
@@ -66,8 +66,8 @@ sudo chmod 750 /var/www/portsip-kb/repo /var/www/portsip-kb/builder-staging
    echo "<DEPLOY_HOST> $(cat /etc/ssh/ssh_host_ed25519_key.pub)"
    ```
 4. Configure the protected GitHub environment for the approved destination. Restrict deployments to `main` and require a reviewer. Use `staging` for `https://docs.portsip.com` and `production` for `https://support.portsip.com`. Configure distinct credentials in each environment. Store `DEPLOY_HOST`, `DEPLOY_PORT`, `DEPLOY_USER` (`docs-deploy`), `DEPLOY_SSH_KEY` (private key) and `DEPLOY_HOST_KEY` (pinned line from step 3) as environment secrets.
-5. For CI only, leave `PORTSIP_DEPLOY_ENABLED` unset or false. To publish pushes to `main` on the staging host, set `PORTSIP_DEPLOY_TARGET=staging` and `PORTSIP_DEPLOY_ENABLED=true` after configuring the staging environment. Only the separate deployment job receives credentials. Disable the switch and cancel waiting runs to suspend publication.
-6. An authorized manual deployment also requires an exact target match and explicit confirmation. Production always requires a manual run, a separate protected environment, its own host and credentials, and the production target. Restore the previous switch state after the authorized window.
+5. Configure the required reviewer and branch restriction **before** setting `PORTSIP_DEPLOY_TARGET=production` and `PORTSIP_DEPLOY_ENABLED=true`. These are repository variables. Each new `main` commit builds for the selected origin. For CI only, leave the switch unset or false. To suspend publication, disable the switch and cancel waiting runs. Use `staging` only if that separate environment and host are provisioned.
+6. In [Deploy verified documentation](https://github.com/portsip/portsip-kb/actions/workflows/deploy-prod.yml) review the latest passing commit, select **Review deployments**, select **production**, then **Approve and deploy**. Reject obsolete waiting revisions. Deployments share a lock while newer builds can continue. Bundles expire after seven days. A manual run for the latest `main` is available for retries and requires a matching target, explicit confirmation and the same environment approval.
 7. The release reuses the Linux checks without passing secrets. A separate runner retrieves the verified bundle from the same run and checks the checksums, commit, ref, site URL and release ID before using SSH. A skipped job never establishes a successful release.
 
 ## 4. Install Root-Owned Script, Server Config & Restricted Sudoers
@@ -190,7 +190,7 @@ Inspect `sudo /usr/local/bin/sync-portsip-kb status`. After addressing reported 
 
 ## Full staging check
 
-For a complete release, install the reviewed verifier and invoke it with `--full` together with the existing `--release`, `--previous` and `--audit` arguments. It uses verified loopback TLS and checks the content of all 1,509 retained pages, all 656 retired redirects, both license aliases, the search index, metadata, real 404s and cache headers. On the staging host, adapt the certificate paths and IPv4/IPv6 listeners to the provisioned virtual host. Keep its server name independent of the company homepage.
+For a complete release, install the reviewed verifier and invoke it with `--full` together with the existing `--release`, `--previous` and `--audit` arguments. Use `--production` on support. It uses verified loopback TLS and checks the 1,509 retained pages, all additional articles, 656 retired redirects, both license aliases, the search index, metadata, real 404s and cache headers. On the staging host, adapt the certificate paths and IPv4/IPv6 listeners to the provisioned virtual host. Keep its server name independent of the company homepage.
 
 ## Compression and crawler checks
 

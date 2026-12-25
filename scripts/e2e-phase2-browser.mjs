@@ -852,16 +852,19 @@ async function main() {
         !Array.from(document.querySelectorAll('aside .menu__link')).some(a =>
           a.textContent.trim() === 'App Guides')`);
       assert(filtered, 'Filter keeps the matched article and its parents');
-      assert(await cdp.evalJson(`return document.querySelectorAll('aside .kb-section').length === 1 &&
-        document.querySelector('aside .kb-section h2')?.textContent === 'Installation and upgrades'`),
+        assert(await cdp.evalJson(`return Array.from(document.querySelectorAll('aside .kb-section h2'))
+          .some(h => h.textContent === 'Installation and upgrades') &&
+          !document.querySelector('aside .kb-section + .kb-section, aside .kb-section:last-child')`),
         'Filter hides empty groups and keeps the section heading');
       await pressKey('Escape','Escape',27);
       await cdp.send('Input.insertText', {text: 'PBX administration'});
       // "PBX administration" also matches the guide's index title. Check both
-      // matches and the order of the four chapter links in the matched group.
-      assert(await waitForCondition(cdp, `Array.from(document.querySelectorAll('aside .theme-doc-sidebar-menu > li'),
-        li => li.querySelector('h2, .menu__link')?.textContent.trim()).join('|') ===
-        'Getting started|PortSIP PBX Administration Guide|PBX administration|2 PortSIP PBX Management|3 Tenant Management|4 Phone Device Management|5 User Management'`),
+        // matches and chapter order, allowing new articles to match too.
+        const required = ['Getting started', 'PortSIP PBX Administration Guide', 'PBX administration',
+          '2 PortSIP PBX Management', '3 Tenant Management', '4 Phone Device Management', '5 User Management'];
+        assert(await waitForCondition(cdp, `Array.from(document.querySelectorAll('aside .theme-doc-sidebar-menu > li'),
+          li => li.querySelector('h2, .menu__link')?.textContent.trim())
+          .filter(label => ${JSON.stringify(required)}.includes(label)).join('|') === ${JSON.stringify(required.join('|'))}`),
         'Title and section matches retain their respective headings and chapters');
       await pressKey('Escape','Escape',27);
       assert(await waitForCondition(cdp, `document.querySelector('aside .kb-filter input').value === '' &&

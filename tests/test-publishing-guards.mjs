@@ -26,25 +26,41 @@ assert.equal(ci.jobs['build-check'].steps.find(step => step.uses?.startsWith('ac
 assert.deepEqual(Object.keys(release.on).sort(), ['push', 'workflow_dispatch']);
 assert.deepEqual(release.on.push, { branches: ['main'] });
 assert.equal(release.on.workflow_dispatch.inputs.confirm.default, false);
-assert.deepEqual(release.concurrency, { group: 'portsip-kb-deploy', 'cancel-in-progress': false });
+assert.deepEqual(release.permissions, { contents: 'read' });
 assert.deepEqual(Object.keys(release.jobs).sort(), ['deploy', 'verify']);
 const { verify, deploy } = release.jobs;
+assert.deepEqual(deploy.concurrency, { group: 'portsip-kb-deploy', 'cancel-in-progress': false });
 assert.equal(verify.uses, './.github/workflows/pr-check.yml');
 assert.equal(verify.secrets, undefined);
 assert.equal(deploy.needs, 'verify');
-const destination = "${{ github.event_name == 'push' && 'staging' || inputs.target }}";
-assert.equal(deploy.environment, destination);
-assert.equal(verify.with.release_target, destination);
-assert.ok(deploy.if.includes("needs.verify.result == 'success'"));
+assert.equal(verify.with.release_target, "${{ vars.PORTSIP_DEPLOY_TARGET == 'production' && 'production' || 'staging' }}");
+const build = ci.jobs['build-check'];
+assert.equal(build.outputs.release_target, '${{ inputs.release_target }}');
+assert.equal(ci.on.workflow_call.outputs.release_target.value, '${{ jobs.build-check.outputs.release_target }}');
+assert.equal(ci.on.workflow_call.inputs.release_target.default, '');
+assert.equal(deploy.environment, '${{ needs.verify.outputs.release_target }}');
+assert.equal(build.env.SITE_URL, "${{ inputs.release_target == 'production' && 'https://support.portsip.com' || 'https://docs.portsip.com' }}");
+assert.equal(deploy.env.SITE_URL, build.env.SITE_URL.replace('inputs.', 'needs.verify.outputs.'));
+assert.ok(deploy.steps.every(step => !step.env?.SITE_URL), 'Keep the same origin throughout deployment');
+assert.equal(deploy.if.trim().replace(/\s+/g,' '),
+  "needs.verify.result == 'success' && needs.verify.outputs.release_id != '' && " +
+  "(needs.verify.outputs.release_target == 'production' || needs.verify.outputs.release_target == 'staging') && " +
+  "vars.PORTSIP_DEPLOY_ENABLED == 'true' && vars.PORTSIP_DEPLOY_TARGET == needs.verify.outputs.release_target");
 const gate = verify.if.trim().replace(/\s+/g,' ');
 assert.equal(gate, "github.ref == 'refs/heads/main' && vars.PORTSIP_DEPLOY_ENABLED == 'true' && " +
-  "((github.event_name == 'push' && vars.PORTSIP_DEPLOY_TARGET == 'staging') || " +
-  "(github.event_name == 'workflow_dispatch' && inputs.confirm == true && " +
-  "(inputs.target == 'staging' || inputs.target == 'production') && vars.PORTSIP_DEPLOY_TARGET == inputs.target))");
+  "(vars.PORTSIP_DEPLOY_TARGET == 'production' || vars.PORTSIP_DEPLOY_TARGET == 'staging') && " +
+  "((github.event_name == 'push' && !github.event.deleted) || " +
+  "(github.event_name == 'workflow_dispatch' && inputs.confirm == true && vars.PORTSIP_DEPLOY_TARGET == inputs.target))");
 const upload = ci.jobs['build-check'].steps.find(step => step.uses?.startsWith('actions/upload-artifact@'));
-assert.match(upload.if, /github.event_name == 'push' && inputs.release_target == 'staging'\)/);
-assert.doesNotMatch(upload.if, /pull_request/);
+assert.equal(upload.if.trim().replace(/\s+/g,' '), "github.ref == 'refs/heads/main' && " +
+  "(github.event_name == 'push' || github.event_name == 'workflow_dispatch') && " +
+  "(inputs.release_target == 'production' || inputs.release_target == 'staging')");
+assert.equal(upload.with.name, 'bundle-${{ steps.meta.outputs.release_id }}');
+assert.equal(deploy.steps.find(step => step.uses?.startsWith('actions/download-artifact@')).with.name,
+  'bundle-${{ needs.verify.outputs.release_id }}');
 assert.match(deploy.steps[0].run, /commits\/main/);
+assert.match(deploy.steps.find(step=>step.run?.includes('"activate ')).run, /commits\/main.*GITHUB_SHA/);
+assert.ok(build.steps.some(step=>step.run?.includes('node tests/test-articles.mjs')));
 const probe = deploy.steps.find(step => step.env?.PRE_DNS);
 assert.equal(probe.env.PRE_DNS, '${{ vars.PORTSIP_PRE_DNS }}');
 assert.equal(probe.env.ORIGIN_IP, '${{ secrets.DEPLOY_HOST }}');
@@ -60,7 +76,7 @@ assert.equal(drill?.if, '${{ !inputs.release_target }}');
 const runner = read('tests/debian13/run.sh');
 assert.match(runner, /--network none --add-host docs\.portsip\.com:127\.0\.0\.1/);
 assert.doesNotMatch(runner, /--privileged|--network[= ]host|--publish|docker\.sock/);
-console.log('PASS: CI isolation, staging-only push and explicit production release controls');
+console.log('PASS: isolated checks, main push packaging, protected target and revision checks');
 
 const blockedImages = new Set([
   '7c5a82ac8c8430ab61a17375a297e338024b059bbcf3bfc108764fc0409f4a3f',

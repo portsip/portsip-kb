@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {load} from 'cheerio';
+import {publishedArticles,checkSitemap} from './lib/article-routes.mjs';
 const repo=fileURLToPath(new URL('../', import.meta.url));
 const read=f=>fs.readFileSync(path.join(repo,f),'utf8');
 const json=f=>JSON.parse(read(f));
@@ -36,6 +37,13 @@ assert.equal(docs.length,405);
 assert.equal(legacy.length,1096);
 assert.deepEqual(rows.map(({line,path,owner,source,title,match})=>({line,path,owner,source,title,match})),
   audit.candidatePages.map(({line,path,owner,source,title,match})=>({line,path,owner,source,title,match})));
+for (const row of docs) assert.ok(fs.existsSync(path.join(repo,row.dest)), 'Missing source '+row.dest);
+const current = json('.docusaurus/globalData.json')['docusaurus-plugin-content-docs'].default
+  .versions.find(v=>v.name==='current');
+const {added,canonical:published} = publishedArticles({
+  built:current.docs, migrated:docs, preserved, redirects:redirect, sidebars:sectionsBySidebar,
+});
+const newPaths = new Set(added.map(r=>r.path));
 const compare=s=>s.normalize('NFKC').replace(/[\s\p{P}]/gu,'').toLowerCase();
 const file=u=>'build'+(u==='/'?'/index':u)+'.html';
 const base=process.env.SITE_URL||'https://docs.portsip.com';
@@ -43,20 +51,13 @@ const errors=[],headers=new Map(),links=[],images=new Set();
 const check=(condition,msg)=>{if(!condition) errors.push(msg);};
 const sitemap=load(read('build/sitemap.xml'),{xmlMode:true});
 const locations=sitemap('urlset > url > loc').toArray().map(n=>sitemap(n).text());
-const listed=new Set(locations);
-check(listed.size===locations.length,'Duplicate sitemap URLs');
-check(listed.size===preserved.size,'Sitemap must only contain the 1,509 canonical pages');
-for(const u of preserved)check(listed.has(base+u),'Missing sitemap entry '+u);
-for(const url of listed){
-  check(url.startsWith(base+'/') && !/^\/search\/?$/.test(new URL(url).pathname),
-    'Wrong origin or search utility in sitemap '+url);
-}
+checkSitemap(locations,base,published);
 // Line numbers identify the frozen source pages independently of their labels.
 const topics = new Map([[291,'multi-tenant PBX'],[6,'cloud PBX'],[309,'unified communications'],
   [312,'UCaaS'],[315,'CCaaS'],[311,'CPaaS']]);
 const descriptions=new Set();
 let rendered=0;
-for(const row of [...rows,...legacy.map(path=>({path,owner:'scalar'})),{path:'/search',owner:'search'}]){
+for(const row of [...rows,...added,...legacy.map(path=>({path,owner:'scalar'})),{path:'/search',owner:'search'}]){
  const u=row.path;
  const $=load(read(file(u)));
  const brand=$('a.navbar__brand');
@@ -82,8 +83,10 @@ for(const row of [...rows,...legacy.map(path=>({path,owner:'scalar'})),{path:'/s
      row.line+' missing or empty topic section in '+row.sidebar);
    const top=list.children('li').children('a, .menu__list-item-collapsible').toArray()
      .map(n=>$(n).is('a')?$(n).attr('href'):$(n).children('a').attr('href'));
-   check(JSON.stringify(top)===JSON.stringify(expectedNav.get(row.sidebar)),
+   check(JSON.stringify(top.filter(href=>!newPaths.has(href)))===JSON.stringify(expectedNav.get(row.sidebar)),
      row.line+' missing or reordered first-level link in '+row.sidebar);
+   if(newPaths.has(u))check(list.find('a[href]').toArray().some(n=>$(n).attr('href')===u),
+     u+' missing from its own sidebar');
  }
  if(row.sidebar==='pbxGuideSidebar'){
    const menu=$('aside .menu__link[href]').toArray().map(n=>$(n).attr('href'));
@@ -96,7 +99,8 @@ for(const row of [...rows,...legacy.map(path=>({path,owner:'scalar'})),{path:'/s
  const h=$('h1');
  const label=row.owner==='homepage'?'Welcome to PortSIP Documentation':row.title;
  const title=$('title').text();
- check(h.length===1 && compare(h.text()).includes(compare(label)),row.line+' '+h.length+' H1 '+h.text().slice(0,58));
+ check(h.length===1 && h.text().trim() && (!newPaths.has(u)||$('main article h1').length===1) &&
+   (!label||compare(h.text()).includes(compare(label))),row.line+' '+h.length+' H1 '+h.text().slice(0,58));
  if(row.owner==='homepage'){
    check(title==='Multi-Tenant PBX & Unified Communications | PortSIP Documentation','Homepage title '+title);
    const site=JSON.parse($('script[type="application/ld+json"]').text());
@@ -106,7 +110,7 @@ for(const row of [...rows,...legacy.map(path=>({path,owner:'scalar'})),{path:'/s
      const anchor=$(`main article a[href="${path}"]`);
      check(compare(anchor.text()).includes(compare(term)),'Homepage missing topic link '+term);
    }
- }else check(compare(title).includes(compare(label)),row.line+' title '+title.slice(0,68));
+ }else check(title.trim() && (!label||compare(title).includes(compare(label))),row.line+' title '+title.slice(0,68));
  if(row.owner==='homepage'||topics.has(row.line)){
    const term=topics.get(row.line)??'cloud PBX';
    const meta=$('meta[name=description]');
@@ -139,14 +143,13 @@ for(const row of [...rows,...legacy.map(path=>({path,owner:'scalar'})),{path:'/s
 }
 check(descriptions.size===topics.size+1,'Missing topic descriptions');
 for(const {from,to,hash} of links){
-  check(preserved.has(to)||/^\/(?:img|openapi|assets)\//.test(to),from+' internal path '+to.slice(-69));
+  check(published.has(to)||/^\/(?:img|openapi|assets)\//.test(to),from+' internal path '+to.slice(-69));
   if(hash && headers.has(to))check(headers.get(to).has(hash),from+' unresolved #'+hash.slice(0,61)+' in '+to.slice(-38));
 }
 for (const {path:alias,location:target} of audit.observedAliasesOutsideSitemap){
  check(redirect.exactRedirects.some(x=>x.from===alias&&x.to===target)&&preserved.has(target),alias+' unresolved');
 }
 check(images.size>1000 && rendered>=1354,'Images: '+rendered+', unique: '+images.size);
-check(fs.readdirSync(path.join(repo,'docs'),{recursive:true}).filter(p=>/\.mdx?$/.test(p)).length===405,'Unexpected Markdown files');
 check(!/\.gitbook\/assets|~gitbook\/image|firebasestorage/.test(read('src/content/about.md')),'Homepage source image');
 // The root docs instance must not swallow custom routes in local search.
 const fullIndex = json('build/search-index.json');
@@ -200,9 +203,10 @@ for (const [type, group] of fullIndex.entries()) {
 assert.equal([...postings.values()].reduce((n, hits) => n + hits.length, 0), expectedHits);
 console.log('Compact search verified', {terms: words.length, postings: expectedHits});
 const search = new Map(titles.map(doc=>[doc.u,doc.t]));
-for(const url of preserved) if(url!=='/')check(search.has(url),'Missing search entry '+url);
+for(const url of published) if(url!=='/')check(search.has(url),'Missing search entry '+url);
 for(const r of json('data/api-legacy-routes.json').routes){
   if(r.kind==='operation')check(search.get(r.path)?.includes(r.method+' '+r.apiPath),'Missing search method '+r.path);
 }
-console.log({indexed:search.size,docs:docs.length,preserved:preserved.size,images:images.size,rendered,links:links.length,errors:errors.length});
+console.log({indexed:search.size,docs:current.docs.length,added:added.length,preserved:preserved.size,
+  canonical:published.size,images:images.size,rendered,links:links.length,errors:errors.length});
 if(errors.length){ for(const line of errors.slice(0,40))console.error(line);process.exitCode=1; }

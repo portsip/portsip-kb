@@ -93,6 +93,7 @@ const config: Config = {
         docs: {
           routeBasePath: '/',
           sidebarPath: './sidebars.ts',
+          sidebarItemsGenerator: require('./plugins/portsip-articles').articleItems,
           editUrl: 'https://github.com/portsip/portsip-kb/edit/main/',
           numberPrefixParser: false,
           showLastUpdateTime: false,

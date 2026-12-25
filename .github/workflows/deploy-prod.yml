@@ -1,6 +1,6 @@
 name: Deploy verified documentation
 
-# Pushes are limited to the staging environment. Production stays manual.
+# Build on main. The protected environment gates only the verified deployment.
 on:
   push:
     branches: [main]
@@ -20,29 +20,34 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: portsip-kb-deploy
-  cancel-in-progress: false
-
 jobs:
   verify:
     if: >-
       github.ref == 'refs/heads/main' &&
       vars.PORTSIP_DEPLOY_ENABLED == 'true' &&
-      ((github.event_name == 'push' && vars.PORTSIP_DEPLOY_TARGET == 'staging') ||
+      (vars.PORTSIP_DEPLOY_TARGET == 'production' || vars.PORTSIP_DEPLOY_TARGET == 'staging') &&
+      ((github.event_name == 'push' && !github.event.deleted) ||
        (github.event_name == 'workflow_dispatch' && inputs.confirm == true &&
-        (inputs.target == 'staging' || inputs.target == 'production') &&
         vars.PORTSIP_DEPLOY_TARGET == inputs.target))
     uses: ./.github/workflows/pr-check.yml
     with:
-      release_target: ${{ github.event_name == 'push' && 'staging' || inputs.target }}
+      release_target: ${{ vars.PORTSIP_DEPLOY_TARGET == 'production' && 'production' || 'staging' }}
 
   deploy:
     needs: verify
-    if: needs.verify.result == 'success' && needs.verify.outputs.release_id != ''
+    if: >-
+      needs.verify.result == 'success' && needs.verify.outputs.release_id != '' &&
+      (needs.verify.outputs.release_target == 'production' || needs.verify.outputs.release_target == 'staging') &&
+      vars.PORTSIP_DEPLOY_ENABLED == 'true' && vars.PORTSIP_DEPLOY_TARGET == needs.verify.outputs.release_target
+    # Waiting for approval must not block the next push from building.
+    concurrency:
+      group: portsip-kb-deploy
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: ${{ github.event_name == 'push' && 'staging' || inputs.target }}
+    environment: ${{ needs.verify.outputs.release_target }}
+    env:
+      SITE_URL: ${{ needs.verify.outputs.release_target == 'production' && 'https://support.portsip.com' || 'https://docs.portsip.com' }}
     steps:
       - name: Reject superseded main revisions after environment approval
         env:
@@ -61,7 +66,6 @@ jobs:
         working-directory: release-bundle
         env:
           RELEASE_ID: ${{ needs.verify.outputs.release_id }}
-          SITE_URL: ${{ inputs.target == 'production' && 'https://support.portsip.com' || 'https://docs.portsip.com' }}
         run: |
           [[ "$RELEASE_ID" =~ ^[0-9]{8}-[0-9]{6}-[a-f0-9]{7}$ ]]
           sha256sum --check --strict --quiet SHA256SUMS
@@ -98,17 +102,19 @@ jobs:
 
       - name: Atomically activate release (private staging verify + root map compile + reload proof)
         env:
+          GH_TOKEN: ${{ github.token }}
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_PORT: ${{ secrets.DEPLOY_PORT || '22' }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           RELEASE_ID: ${{ needs.verify.outputs.release_id }}
         run: |
+          # A newer commit may have arrived while the bundle was uploading.
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
           ssh -i ~/.ssh/deploy_key -p "$DEPLOY_PORT" -o BatchMode=yes -o StrictHostKeyChecking=yes "${DEPLOY_USER}@${DEPLOY_HOST}" \
             "activate ${RELEASE_ID}"
 
       - name: Confirm the approved revision over HTTPS
         env:
-          SITE_URL: ${{ inputs.target == 'production' && 'https://support.portsip.com' || 'https://docs.portsip.com' }}
           RELEASE_ID: ${{ needs.verify.outputs.release_id }}
           PRE_DNS: ${{ vars.PORTSIP_PRE_DNS }}
           ORIGIN_IP: ${{ secrets.DEPLOY_HOST }}
