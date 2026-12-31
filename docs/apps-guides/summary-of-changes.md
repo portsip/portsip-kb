@@ -5,6 +5,42 @@ slug: "/apps-guides/summary-of-changes"
 
 # Summary of Changes
 
+### Changes for Release v10.9.60
+
+**Release Date:** December 31, 2026
+
+#### New Features and Enhancements
+
+**General**
+
+* Added support for the **Enable Voicemail** option to control the visibility of voicemail features in PortSIP ONE. Requires PortSIP PBX v22.10 or later.
+* Expanded the supported code range for **Speed Dial 8** from `2–9` to `0–9`.
+
+**Instant Messaging and SMS**
+
+* Added the ability to edit previously sent instant messages.
+* Improved instant messaging performance.
+* Added notifications to indicate whether an SMS message was sent successfully or failed to send.
+
+**Desktop Apps (Windows and macOS)**
+
+* Added support for custom incoming call ringtones.
+* Added an option to disable dial pad key tones.
+* Updated the **Feature Access Codes (FAC)** list to display only enabled feature access codes.
+* Added support for automatic application updates on Windows.
+
+**Mobile Apps (iOS and Android)**
+
+* Standardized the display format for call and recording durations.
+* Added support for iPhone Duo.
+
+#### Fixed Issues
+
+* **Android:** Fixed an issue where the in-call screen did not update to display the caller's contact information after answering an incoming call received via push notification.
+* **iOS:** Fixed an issue where missed calls received via push notifications did not trigger missed call alerts or appear in the Notification Center.
+
+***
+
 ### Changes for Release v10.9.51
 
 **New Features and Improvements**
